@@ -30,3 +30,5 @@ migrate_working_dir/
 build/
 example/ios/Flutter/flutter_export_environment.sh
 example/ios/Flutter/Generated.xcconfig
+
+example/linux/flutter/ephemeral/
