@@ -28,7 +28,7 @@ enum ZEvent {
   /// An unknown event was received
   UNKNOWN,
 
-  /// An error occured while processing the event
+  /// An error occurred while processing the event
   ERROR,
 
   /// The socket has successfully connected to a remote peer.
