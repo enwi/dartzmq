@@ -2,6 +2,7 @@ name: Build binaries
 
 on:
   push:
+    branches: [main, dev]
     paths:
       - native/build.sh
       - native/build_windows.ps1
