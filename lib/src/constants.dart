@@ -269,42 +269,45 @@ class _MacOsConstants implements PlatformConstants {
   final int ENOTCONN = 57;
 }
 
-/// The Windows definitions
+/// Windows (Microsoft C runtime definitions)
+///
+/// Note that these are not the Winsock error codes (WSAE*), because libzmq
+/// converts them to the errno values of the C runtime.
 class _WindowsConstants implements PlatformConstants {
   @override
-  final int EAGAIN = 10035; // WSAEWOULDBLOCK
+  final int EAGAIN = 11;
   @override
-  final int EADDRINUSE = 10048; // WSAEADDRINUSE
+  final int EADDRINUSE = 100;
   @override
-  final int ECONNREFUSED = 10061; // WSAECONNREFUSED
+  final int ECONNREFUSED = 107;
   @override
-  final int EINTR = 10004; // WSAEINTR
+  final int EINTR = 4;
   @override
-  final int EINVAL = 10022; // WSAEINVAL
+  final int EINVAL = 22;
   @override
-  final int EACCES = 10013; // WSAEACCES
+  final int EACCES = 13;
   @override
-  final int EFAULT = 10014; // WSAEFAULT
+  final int EFAULT = 14;
   @override
-  final int EBADF = 10009; // WSAEBADF
+  final int EBADF = 9;
   @override
-  final int EMFILE = 10024; // WSAEMFILE
+  final int EMFILE = 24;
   @override
-  final int EHOSTUNREACH = 10065; // WSAEHOSTUNREACH
+  final int EHOSTUNREACH = 110;
   @override
-  final int ENETDOWN = 10050; // WSAENETDOWN
+  final int ENETDOWN = 116;
   @override
-  final int ENETUNREACH = 10051; // WSAENETUNREACH
+  final int ENETUNREACH = 118;
   @override
-  final int ENETRESET = 10052; // WSAENETRESET
+  final int ENETRESET = 117;
   @override
-  final int ECONNABORTED = 10053; // WSAECONNABORTED
+  final int ECONNABORTED = 106;
   @override
-  final int ECONNRESET = 10054; // WSAECONNRESET
+  final int ECONNRESET = 108;
   @override
-  final int ETIMEDOUT = 10060; // WSAETIMEDOUT
+  final int ETIMEDOUT = 138;
   @override
-  final int ENOTCONN = 10057; // WSAENOTCONN
+  final int ENOTCONN = 126;
 }
 
 /// This variable holds the correct definitions for the current runtime.
