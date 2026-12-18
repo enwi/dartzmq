@@ -149,7 +149,8 @@ Place a shared library of `libzmq` next to your executable (for example place `l
 1. Before running any command set the correct target platform `export MACOSX_DEPLOYMENT_TARGET=11.0`
 2. Run configure with libsodium option `./configure --with-libsodium --enable-drafts`
 3. Run make `make`
-4. Copy `libzmq.a` (usually found at `src/.libs/libzmq.a`) to the corresponding folder for `arm64` or `x86_64` under `macos/Classes/Frameworks`
+4. Repeat for `arm64` and `x86_64`, then merge the resulting `libzmq.a` (usually found at `src/.libs/libzmq.a`) and `libsodium.a` of both architectures into one universal archive `macos/dartzmq/Frameworks/libdartzmq.a` using `libtool -static -o libdartzmq.a <archives>`
+5. Remove the debug symbols with `strip -S libdartzmq.a`, as they make up most of its size
 
 ## Running the tests
 The tests use the bundled `libzmq` binaries and run on your computer without a device:
