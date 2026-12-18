@@ -118,7 +118,7 @@ class ZBaseSocket {
     _checkReturnCode(result, ignore: [constants.EINTR]);
   }
 
-  /// Sends the given [string] over this socket
+  /// Sends the given [string] encoded as UTF-8 over this socket
   ///
   /// The [flags] argument is a combination of the flags defined below:
   ///
@@ -135,7 +135,7 @@ class ZBaseSocket {
   /// Throws [ZeroMQException] on error
   void sendString(final String string, {final int flags = 0}) {
     send(
-      string.codeUnits,
+      utf8.encode(string),
       flags: flags,
     );
   }
