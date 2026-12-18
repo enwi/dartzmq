@@ -11,7 +11,10 @@ let package = Package(
         .macOS("15.0"),
     ],
     products: [
-        .library(name: "dartzmq", type: .static, targets: ["dartzmq"]),
+        // Must be dynamic: Dart only looks up the libzmq symbols at runtime, so
+        // when linked statically into the app they are removed by dead code
+        // stripping (release) or symbol stripping (archive).
+        .library(name: "dartzmq", type: .dynamic, targets: ["dartzmq"]),
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
@@ -24,11 +27,12 @@ let package = Package(
             ],
             path: "Sources/dartzmq",
             linkerSettings: [
-                // Dart looks up libzmq symbols in the process at runtime, so
-                // retain every symbol from the bundled static archive.
+                // Flutter symlinks this package, so the archive has to stay inside
+                // the package directory. Dart looks up libzmq symbols in the process
+                // at runtime, so retain every symbol from the bundled archive.
                 .unsafeFlags([
                     "-Xlinker", "-force_load",
-                    "-Xlinker", "\(packageRoot)/../Frameworks/libdartzmq.a",
+                    "-Xlinker", "\(packageRoot)/Frameworks/libdartzmq.a",
                 ]),
                 .linkedLibrary("c++"),
             ]
