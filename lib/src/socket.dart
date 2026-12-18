@@ -1,85 +1,88 @@
 part of 'zeromq.dart';
 
 /// All types of sockets
-///
-/// The order matters, as the index is passed to libzmq as the socket type
 enum SocketType {
   /// [ZMQ_PAIR] = 0
-  pair,
+  pair(ZMQ_PAIR),
 
   /// [ZMQ_PUB] = 1
-  pub,
+  pub(ZMQ_PUB),
 
   /// [ZMQ_SUB] = 2
-  sub,
+  sub(ZMQ_SUB),
 
   /// [ZMQ_REQ] = 3
   /// Synchronous version of [ZMQ_DEALER]
-  req,
+  req(ZMQ_REQ),
 
   /// [ZMQ_REP] = 4
   /// Synchronous version of [ZMQ_ROUTER]
-  rep,
+  rep(ZMQ_REP),
 
   /// [ZMQ_DEALER] = 5
   /// Asynchronous version of [ZMQ_REQ]
-  dealer,
+  dealer(ZMQ_DEALER),
 
   /// [ZMQ_ROUTER] = 6
   /// Asynchronous version of [ZMQ_REP]
-  router,
+  router(ZMQ_ROUTER),
 
   /// [ZMQ_PULL] = 7
-  pull,
+  pull(ZMQ_PULL),
 
   /// [ZMQ_PUSH] = 8
-  push,
+  push(ZMQ_PUSH),
 
   /// [ZMQ_XPUB] = 9
-  xPub,
+  xPub(ZMQ_XPUB),
 
   /// [ZMQ_XSUB] = 10
-  xSub,
+  xSub(ZMQ_XSUB),
 
   /// [ZMQ_STREAM] = 11
-  stream,
+  stream(ZMQ_STREAM),
 
   /// [ZMQ_SERVER] = 12
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  server,
+  server(ZMQ_SERVER),
 
   /// [ZMQ_CLIENT] = 13
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  client,
+  client(ZMQ_CLIENT),
 
   /// [ZMQ_RADIO] = 14
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  radio,
+  radio(ZMQ_RADIO),
 
   /// [ZMQ_DISH] = 15
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  dish,
+  dish(ZMQ_DISH),
 
   /// [ZMQ_GATHER] = 16
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  gather,
+  gather(ZMQ_GATHER),
 
   /// [ZMQ_SCATTER] = 17
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  scatter,
+  scatter(ZMQ_SCATTER),
 
   /// [ZMQ_RAW] = 18
   /// Called ZMQ_DGRAM in libzmq
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  raw,
+  raw(ZMQ_RAW),
 
   /// [ZMQ_PEER] = 19
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  peer,
+  peer(ZMQ_PEER),
 
   /// [ZMQ_CHANNEL] = 20
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  channel,
+  channel(ZMQ_CHANNEL);
+
+  const SocketType(this.value);
+
+  /// Native value that is passed to libzmq
+  final int value;
 }
 
 /// Base socket
