@@ -153,6 +153,7 @@ The bundled binaries are built with [`native/build.sh`](native/build.sh) using N
 2. Run configure with libsodium option `./configure --with-libsodium --enable-drafts`
 3. Run make `make`
 4. Repeat for `arm64` and `x86_64`, then merge the resulting `libzmq.a` (usually found at `src/.libs/libzmq.a`) and `libsodium.a` of both architectures into one universal archive `macos/dartzmq/Frameworks/libdartzmq.a` using `libtool -static -o libdartzmq.a <archives>`
+5. Remove the debug symbols with `strip -S libdartzmq.a`, as they make up most of its size
 
 ## Running the tests
 The tests use the bundled `libzmq` binaries and run on your computer without a device:
