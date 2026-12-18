@@ -121,6 +121,7 @@ class ZBaseSocket {
 
     final result = _bindings.zmq_send(_socket, ptr.cast(), data.length, flags);
     malloc.free(ptr);
+    _commandsProcessed();
     _checkReturnCode(result, ignore: [constants.EINTR]);
   }
 
@@ -211,6 +212,7 @@ class ZBaseSocket {
     final endpointPointer = address.toNativeUtf8();
     final result = _bindings.zmq_bind(_socket, endpointPointer);
     malloc.free(endpointPointer);
+    _commandsProcessed();
     _checkReturnCode(result, ignore: [constants.EINTR]);
   }
 
@@ -226,6 +228,7 @@ class ZBaseSocket {
     final endpointPointer = address.toNativeUtf8();
     final result = _bindings.zmq_connect(_socket, endpointPointer);
     malloc.free(endpointPointer);
+    _commandsProcessed();
     _checkReturnCode(result, ignore: [constants.EINTR]);
   }
 
@@ -264,6 +267,7 @@ class ZBaseSocket {
     } else {
       throw ArgumentError('Unsupported type: ${value.runtimeType}');
     }
+    _commandsProcessed();
     _checkReturnCode(result, ignore: [constants.EINTR]);
   }
 
@@ -321,6 +325,10 @@ class ZBaseSocket {
     setOption(ZMQ_UNSUBSCRIBE, topic);
   }
 
+  /// Called after native functions that might have processed pending commands
+  /// of this socket
+  void _commandsProcessed() {}
+
   /// Throws a [StateError] when called and this socket is closed
   void _checkNotClosed() {
     if (_closed) {
@@ -342,6 +350,9 @@ class ZSocket extends ZBaseSocket {
   /// StreamController for providing received [ZMessage]s as a stream
   late final StreamController<ZMessage> _controller;
 
+  /// Set while this socket is listened to by using its file descriptor
+  _Listener? _listener;
+
   /// Stream of received [ZMessage]s
   Stream<ZMessage> get messages => _controller.stream;
 
@@ -358,6 +369,14 @@ class ZSocket extends ZBaseSocket {
     }, onCancel: () {
       _context._stopListening(this);
     });
+  }
+
+  @override
+  void _commandsProcessed() {
+    final listener = _listener;
+    if (listener != null) {
+      _context._scheduleReceive(listener);
+    }
   }
 
   @override
