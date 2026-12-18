@@ -151,6 +151,12 @@ Place a shared library of `libzmq` next to your executable (for example place `l
 3. Run make `make`
 4. Copy `libzmq.a` (usually found at `src/.libs/libzmq.a`) to the corresponding folder for `arm64` or `x86_64` under `macos/Classes/Frameworks`
 
+## Running the tests
+The tests use the bundled `libzmq` binaries and run on your computer without a device:
+- Windows: `dart test`
+- Linux: `LD_LIBRARY_PATH=native/linux_x86_64 dart test`
+- macOS: `tool/build_macos_test_library.sh && dart test`
+
 <!-- ## Additional information
 Tell users more about the package: where to find more information, how to 
 contribute to the package, how to file issues, what response they can expect 
