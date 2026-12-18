@@ -130,11 +130,11 @@ Place a shared library of `libzmq` next to your executable (for example place `l
 > Especially when using this on windows you need to make sure that `libzmq` is compiled using `MSVC-2019` if you are using `clang` it will not work ([more info](https://flutterforum.co/t/windows-desktop-flutter-ffi-and-loading-the-clang-library/3842))
 
 #### Android
-The bundled binaries are built with [`native/build_android.sh`](native/build_android.sh) using NDK r28, which supports devices with 16 KB page size.
+The bundled binaries are built with [`native/build.sh`](native/build.sh) using NDK r28, which supports devices with 16 KB page size.
 `libsodium` and the C++ standard library are linked statically, so `libzmq.so` is the only library you need.
 
-1. Adapt the script to your needs, for example to change the version or the configure options
-2. Run `ANDROID_NDK_HOME=/path/to/ndk native/build_android.sh`, which replaces the libraries in `native/jni`
+1. Adapt the script to your needs, for example to change the configure options. The versions are set in [`native/versions.env`](native/versions.env)
+2. Run `ANDROID_NDK_HOME=/path/to/ndk native/build.sh android`, which replaces the libraries in `native/jni`
 
 > Your app needs the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`. Flutter only adds it to debug and profile builds by default. Without it `libzmq` aborts the app as soon as a network socket is created.
 > ```xml

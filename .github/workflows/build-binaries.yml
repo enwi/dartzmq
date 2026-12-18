@@ -1,0 +1,147 @@
+name: Build binaries
+
+on:
+  push:
+    paths:
+      - native/build.sh
+      - native/build_windows.ps1
+      - native/versions.env
+      - .github/workflows/build-binaries.yml
+  pull_request:
+    paths:
+      - native/build.sh
+      - native/build_windows.ps1
+      - native/versions.env
+      - .github/workflows/build-binaries.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DARTZMQ_TEST_CAPABILITIES: 1
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
+      - run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" native/build.sh android
+      - run: flutter pub get
+      - run: dart test test/android_binaries_test.dart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: native/jni
+          if-no-files-found: error
+
+  linux:
+    name: linux (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: ubuntu-latest
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # Build using an old version of glibc to support as many distributions as
+      # possible
+      - run: >-
+          docker run --rm -v "$PWD:/src" quay.io/pypa/manylinux_2_28_${{ matrix.arch }}
+          /src/native/build.sh linux /tmp/build
+      - name: Check dependencies
+        run: |
+          library=native/linux_${{ matrix.arch }}/libzmq.so
+          readelf -d "$library" | grep NEEDED
+          ! readelf -d "$library" | grep NEEDED | grep -vE 'lib(c|m|dl|rt|pthread)\.so|ld-linux'
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: LD_LIBRARY_PATH="$PWD/native/linux_${{ matrix.arch }}" dart test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux_${{ matrix.arch }}
+          path: native/linux_${{ matrix.arch }}
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - shell: pwsh
+        run: native/build_windows.ps1
+      - run: flutter pub get
+      - run: dart test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: win_x64
+          path: native/win_x64
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: native/build.sh macos
+      - run: flutter pub get
+      - run: tool/build_macos_test_library.sh
+      - run: dart test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: macos/dartzmq/Frameworks
+          if-no-files-found: error
+
+  macos-intel:
+    needs: macos
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: macos/dartzmq/Frameworks
+      - run: flutter pub get
+      - run: tool/build_macos_test_library.sh
+      - run: dart test
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: native/build.sh ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: ios/Frameworks
+          if-no-files-found: error
