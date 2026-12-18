@@ -52,7 +52,7 @@ Send message
 ```dart
 socket.send([1, 2, 3, 4, 5]);
 
-socket.sendString('My Message');
+socket.sendString('My Message'); // Encoded as UTF-8
 
 socket.sendFrame(ZFrame([1, 2, 3, 4, 5]));
 
