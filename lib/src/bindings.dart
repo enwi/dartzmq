@@ -120,7 +120,7 @@ typedef ZmqSetsockoptDart = int Function(
     ZMQSocket socket, int option, Pointer<Uint8> optval, int optvallen);
 
 typedef ZmqSocketMonitorNative = Int32 Function(
-    ZMQSocket socket, Pointer<Utf8> endpoint, Int16 events);
+    ZMQSocket socket, Pointer<Utf8> endpoint, Int32 events);
 typedef ZmqSocketMonitorDart = int Function(
     ZMQSocket socket, Pointer<Utf8> endpoint, int events);
 
