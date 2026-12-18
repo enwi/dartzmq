@@ -25,8 +25,9 @@ A simple dart zeromq implementation/wrapper around the libzmq C++ library.
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    'OTHER_LDFLAGS' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/$(ARCHS)/libzmq.a -lstdc++",
-    'OTHER_LDFLAGS[arch=arm64]' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/$(ARCHS)/libzmq.a -force_load $(PODS_TARGET_SRCROOT)/Frameworks/$(ARCHS)/libsodium.a -lstdc++"
+    # Universal archive (arm64 + x86_64). Do not use $(ARCHS) in this path, it
+    # expands to multiple architectures in release builds.
+    'OTHER_LDFLAGS' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/dartzmq/Frameworks/libdartzmq.a -lstdc++"
   }
 
 end
