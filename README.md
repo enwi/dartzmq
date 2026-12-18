@@ -130,13 +130,16 @@ Place a shared library of `libzmq` next to your executable (for example place `l
 > Especially when using this on windows you need to make sure that `libzmq` is compiled using `MSVC-2019` if you are using `clang` it will not work ([more info](https://flutterforum.co/t/windows-desktop-flutter-ffi-and-loading-the-clang-library/3842))
 
 #### Android
-> Note that you need to use Android NDK version r21d, 23 or 24. Newer versions might not work as expected (see https://github.com/zeromq/libzmq/issues/4276)
+The bundled binaries are built with [`native/build_android.sh`](native/build_android.sh) using NDK r28, which supports devices with 16 KB page size.
+`libsodium` and the C++ standard library are linked statically, so `libzmq.so` is the only library you need.
 
-1. Follow [these steps](https://github.com/zeromq/libzmq/tree/master/builds/android) to build a `libzmq.so` for different platforms
-   - If you need `curve` support make sure to set the environment variable `CURVE` either to `export CURVE=libsodium` or `export CURVE=tweetnacl` before running the build command
-2. Include these in your project following [these steps](https://github.com/truongsinh/flutter-ffi-samples/blob/master/packages/sqlite/docs/android.md#update-gradle-script)
-3. Include the compiled standard c++ library `libc++_shared.so` files located inside the Android NDK as in step 2 ([reference](https://developer.android.com/ndk/guides/cpp-support#cs))
-   - You can find these inside the Android NDK for example under this path `ndk\21.4.7075529\toolchains\llvm\prebuilt\windows-x86_64\sysroot\usr\lib`
+1. Adapt the script to your needs, for example to change the version or the configure options
+2. Run `ANDROID_NDK_HOME=/path/to/ndk native/build_android.sh`, which replaces the libraries in `native/jni`
+
+> Your app needs the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`. Flutter only adds it to debug and profile builds by default. Without it `libzmq` aborts the app as soon as a network socket is created.
+> ```xml
+> <uses-permission android:name="android.permission.INTERNET"/>
+> ```
 
 #### IOS
 > Note IOS arm64 architecture supported so it will run from iPhone5s to the latest Iphone, Ipads devices
