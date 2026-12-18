@@ -212,7 +212,7 @@ class ZContext {
 
   /// Create a new asynchronous socket of the given [mode]
   ZSocket createSocket(final SocketType mode) {
-    final socket = _bindings.zmq_socket(_context, mode.index);
+    final socket = _bindings.zmq_socket(_context, mode.value);
     final apiSocket = ZSocket(socket, this);
     _createdSockets.add(apiSocket);
     return apiSocket;
@@ -220,7 +220,7 @@ class ZContext {
 
   /// Create a new synchronous socket of the given [mode]
   ZSyncSocket createSyncSocket(final SocketType mode) {
-    final socket = _bindings.zmq_socket(_context, mode.index);
+    final socket = _bindings.zmq_socket(_context, mode.value);
     final apiSocket = ZSyncSocket(socket, this);
     _createdSockets.add(apiSocket);
     return apiSocket;
@@ -230,7 +230,7 @@ class ZContext {
   /// to monitor
   MonitoredZSocket createMonitoredSocket(final SocketType mode,
       {final int event = ZMQ_EVENT_ALL}) {
-    final socket = _bindings.zmq_socket(_context, mode.index);
+    final socket = _bindings.zmq_socket(_context, mode.value);
     final apiSocket = MonitoredZSocket(socket, this, event);
     _createdSockets.add(apiSocket);
     return apiSocket;

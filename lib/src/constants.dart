@@ -2,9 +2,9 @@
 
 part of 'zeromq.dart';
 
-// Constants, https://github.com/zeromq/libzmq/blob/9bb6b2142385b78d47811b73745b9c21ec366106/include/zmq.h#L285-L301
+// Constants, https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h
 
-// Socket types
+// Socket types, https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L257-L269
 const int ZMQ_PAIR = 0;
 const int ZMQ_PUB = 1;
 const int ZMQ_SUB = 2;
@@ -17,6 +17,7 @@ const int ZMQ_PUSH = 8;
 const int ZMQ_XPUB = 9;
 const int ZMQ_XSUB = 10;
 const int ZMQ_STREAM = 11;
+// Draft socket types, https://github.com/zeromq/libzmq/blob/v4.3.5/include/zmq.h#L621-L630
 const int ZMQ_SERVER = 12;
 const int ZMQ_CLIENT = 13;
 const int ZMQ_RADIO = 14;
