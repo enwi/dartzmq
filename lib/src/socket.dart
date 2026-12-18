@@ -1,6 +1,8 @@
 part of 'zeromq.dart';
 
 /// All types of sockets
+///
+/// The order matters, as the index is passed to libzmq as the socket type
 enum SocketType {
   /// [ZMQ_PAIR] = 0
   pair,
@@ -58,25 +60,26 @@ enum SocketType {
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
   dish,
 
-  /// [ZMQ_CHANNEL] = 16
+  /// [ZMQ_GATHER] = 16
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  channel,
+  gather,
 
-  /// [ZMQ_PEER] = 17
-  /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  peer,
-
-  /// [ZMQ_RAW] = 18
-  /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  raw,
-
-  /// [ZMQ_SCATTER] = 19
+  /// [ZMQ_SCATTER] = 17
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
   scatter,
 
-  /// [ZMQ_GATHER] = 20
+  /// [ZMQ_RAW] = 18
+  /// Called ZMQ_DGRAM in libzmq
   /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
-  gather,
+  raw,
+
+  /// [ZMQ_PEER] = 19
+  /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
+  peer,
+
+  /// [ZMQ_CHANNEL] = 20
+  /// Note: This pattern is still in draft state and thus might not be supported by the zeromq library you’re using!
+  channel,
 }
 
 /// Base socket

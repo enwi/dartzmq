@@ -21,11 +21,11 @@ const int ZMQ_SERVER = 12;
 const int ZMQ_CLIENT = 13;
 const int ZMQ_RADIO = 14;
 const int ZMQ_DISH = 15;
-const int ZMQ_CHANNEL = 16;
-const int ZMQ_PEER = 17;
-const int ZMQ_RAW = 18;
-const int ZMQ_SCATTER = 19;
-const int ZMQ_GATHER = 20;
+const int ZMQ_GATHER = 16;
+const int ZMQ_SCATTER = 17;
+const int ZMQ_RAW = 18; // ZMQ_DGRAM in libzmq
+const int ZMQ_PEER = 19;
+const int ZMQ_CHANNEL = 20;
 
 // Poller
 const int ZMQ_POLLIN = 1;
