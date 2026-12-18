@@ -4,11 +4,6 @@ import 'dart:io';
 import 'package:dartzmq/dartzmq.dart';
 import 'package:test/test.dart';
 
-/// Reason for skipping tests using asynchronous sockets on Windows
-final String? skipAsync = Platform.isWindows
-    ? 'EAGAIN is not recognized on Windows, as its value is wrong'
-    : null;
-
 /// Makes the bundled libzmq available, has to be called before using dartzmq.
 void loadLibzmq() {
   if (Platform.isMacOS) {
