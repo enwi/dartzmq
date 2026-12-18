@@ -31,6 +31,18 @@ class ZMQPollItem extends Struct {
   external int revents;
 }
 
+/// Same as [ZMQPollItem], but with the size of a Windows `SOCKET` for [fd]
+class ZMQPollItemWindows extends Struct {
+  external ZMQSocket socket;
+  @UintPtr()
+  external int fd;
+
+  @Int16()
+  external int events;
+  @Int16()
+  external int revents;
+}
+
 typedef ZmqHasNative = Int32 Function(Pointer<Utf8> capability);
 typedef ZmqHasDart = int Function(Pointer<Utf8> capability);
 
@@ -73,9 +85,9 @@ typedef ZmqPollerRemoveNative = Int32 Function(
 typedef ZmqPollerRemoveDart = int Function(ZMQPoller poller, ZMQSocket socket);
 
 typedef ZmqPollNative = Int32 Function(
-    Pointer<ZMQPollItem> items, Int32 nitems, Int64 timeout);
+    Pointer<Void> items, Int32 nitems, Long timeout);
 typedef ZmqPollDart = int Function(
-    Pointer<ZMQPollItem> items, int nitems, int timeout);
+    Pointer<Void> items, int nitems, int timeout);
 
 typedef ZmqPollerWaitAllNative = Int32 Function(ZMQPoller poller,
     Pointer<ZMQPollerEvent> events, Int32 count, Int64 timeout);
@@ -119,8 +131,13 @@ typedef ZmqSetsockoptNative = Int32 Function(
 typedef ZmqSetsockoptDart = int Function(
     ZMQSocket socket, int option, Pointer<Uint8> optval, int optvallen);
 
+typedef ZmqGetsockoptNative = Int32 Function(
+    ZMQSocket socket, Int32 option, Pointer<Void> optval, Pointer<Size> len);
+typedef ZmqGetsockoptDart = int Function(
+    ZMQSocket socket, int option, Pointer<Void> optval, Pointer<Size> len);
+
 typedef ZmqSocketMonitorNative = Int32 Function(
-    ZMQSocket socket, Pointer<Utf8> endpoint, Int16 events);
+    ZMQSocket socket, Pointer<Utf8> endpoint, Int32 events);
 typedef ZmqSocketMonitorDart = int Function(
     ZMQSocket socket, Pointer<Utf8> endpoint, int events);
 
@@ -156,6 +173,7 @@ class ZMQBindings {
   late final ZmqMsgMoreDart zmq_msg_more;
 
   late final ZmqSetsockoptDart zmq_setsockopt;
+  late final ZmqGetsockoptDart zmq_getsockopt;
 
   late final ZmqSocketMonitorDart zmq_socket_monitor;
 
@@ -259,6 +277,9 @@ class ZMQBindings {
     zmq_setsockopt =
         library.lookupFunction<ZmqSetsockoptNative, ZmqSetsockoptDart>(
             'zmq_setsockopt');
+    zmq_getsockopt =
+        library.lookupFunction<ZmqGetsockoptNative, ZmqGetsockoptDart>(
+            'zmq_getsockopt');
 
     zmq_socket_monitor =
         library.lookupFunction<ZmqSocketMonitorNative, ZmqSocketMonitorDart>(
