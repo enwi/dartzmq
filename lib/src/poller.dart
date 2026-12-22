@@ -331,6 +331,51 @@ Future<void> _fdPollerMain(List<Object> args) async {
   var items = _PollItems(16);
   var running = true;
 
+  // Reports the signaled file descriptors of [ids], whose poll items start at
+  // index 1, and disarms them
+  void reportSignaled(List<int> ids) {
+    for (var i = 0; i < ids.length; ++i) {
+      if (!items.isSignaled(i + 1)) {
+        continue;
+      }
+      armed.remove(ids[i]);
+      sendPort.send(ids[i]);
+    }
+  }
+
+  // Processes all queued commands without blocking
+  void processCommands() {
+    while (
+        running && _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
+      final data = _bindings.zmq_msg_data(frame).cast<Uint8>();
+      // Copy the data first, as it might not be aligned for 64 bit integers
+      final command = Uint8List.fromList(data.asTypedList(3 * sizeOf<Int64>()))
+          .buffer
+          .asInt64List();
+      final id = command[1];
+      switch (command[0]) {
+        case _cmdAdd:
+          fds[id] = command[2];
+          armed.add(id);
+          break;
+        case _cmdRemove:
+          fds.remove(id);
+          armed.remove(id);
+          sendAck();
+          break;
+        case _cmdRearm:
+          if (fds.containsKey(id)) {
+            armed.add(id);
+          }
+          break;
+        case _cmdStop:
+          sendAck();
+          running = false;
+          break;
+      }
+    }
+  }
+
   // Tell the owner that commands are accepted now
   sendPort.send(null);
 
@@ -359,44 +404,8 @@ Future<void> _fdPollerMain(List<Object> args) async {
     if (count > 0) {
       // Report signaled file descriptors before processing commands, so that a
       // rearm command that is already queued can arm them again
-      for (var i = 0; i < ids.length; ++i) {
-        if (items.isSignaled(i + 1)) {
-          armed.remove(ids[i]);
-          sendPort.send(ids[i]);
-        }
-      }
-
-      // Process all queued commands without blocking
-      while (running &&
-          _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
-        final data = _bindings.zmq_msg_data(frame).cast<Uint8>();
-        // Copy the data first, as it might not be aligned for 64 bit integers
-        final command =
-            Uint8List.fromList(data.asTypedList(3 * sizeOf<Int64>()))
-                .buffer
-                .asInt64List();
-        final id = command[1];
-        switch (command[0]) {
-          case _cmdAdd:
-            fds[id] = command[2];
-            armed.add(id);
-            break;
-          case _cmdRemove:
-            fds.remove(id);
-            armed.remove(id);
-            sendAck();
-            break;
-          case _cmdRearm:
-            if (fds.containsKey(id)) {
-              armed.add(id);
-            }
-            break;
-          case _cmdStop:
-            sendAck();
-            running = false;
-            break;
-        }
-      }
+      reportSignaled(ids);
+      processCommands();
     }
 
     // zmq_poll blocks the whole isolate, which therefore has to return to its
