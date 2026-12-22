@@ -8,7 +8,7 @@ let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().pa
 let package = Package(
     name: "dartzmq",
     platforms: [
-        .macOS("15.0"),
+        .macOS("11.0"),
     ],
     products: [
         // Must be dynamic: Dart only looks up the libzmq symbols at runtime, so

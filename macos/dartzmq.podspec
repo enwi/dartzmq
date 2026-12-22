@@ -20,7 +20,7 @@ A simple dart zeromq implementation/wrapper around the libzmq C++ library.
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
   s.dependency 'FlutterMacOS'
-  s.platform = :osx, '15.0'
+  s.platform = :osx, '11.0'
   s.swift_version = '5.0'
 
   s.pod_target_xcconfig = {
