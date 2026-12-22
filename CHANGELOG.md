@@ -4,7 +4,8 @@
 - `sendString` encodes strings as UTF-8. It used to truncate every UTF-16 code unit to a single byte, which corrupted all characters outside of Latin-1. This also changes the bytes sent for non-ASCII Latin-1 characters like `é`
 - Error codes depend on the platform and are available as `constants.EAGAIN`, `constants.EINTR` etc. instead of top-level constants
 - The synchronous factory is called `createSyncSocket`
-- macOS: the plugin uses Swift Package Manager or CocoaPods and requires macOS 15.0
+- macOS: the plugin supports Swift Package Manager and CocoaPods and requires macOS 11.0 (was 10.11)
+- iOS: requires iOS 13.0 (was 11.0)
 
 ### Receiving messages
 - Messages are received as soon as they arrive instead of up to one second later ([#4](https://github.com/enwi/dartzmq/issues/4)). A helper isolate waits for all sockets that are listened to, including the thread safe draft sockets, and notifies the isolate that owns them
@@ -19,10 +20,11 @@
 - `setOption` accepts `String`, `int` or `bool` values
 
 ### Platforms
+- All bundled binaries are built by GitHub Actions and contain `libzmq` 4.3.5 and `libsodium` 1.0.22 with CURVE and the draft API. This adds CURVE to iOS
 - macOS: add full desktop support with bundled universal (`arm64` and `x86_64`) binaries, and fix release builds and archives, which did not contain the `libzmq` symbols ([#53](https://github.com/enwi/dartzmq/issues/53))
 - Android: rebuild `libzmq` 4.3.5 with NDK r28c and `libsodium` 1.0.22, aligned to 16 KB pages as required by Google Play. `libsodium` and the C++ standard library are linked statically, so `libzmq.so` is the only bundled library
 - Android: remove the Kotlin Gradle plugin, which future versions of Flutter do not support for plugins without Kotlin code, declare a namespace and use `compileSdk` 35 and `minSdk` 21
-- Linux: bundle a binary for `aarch64` and rename the folder of the `x86_64` one to `native/linux_x86_64`
+- Linux: bundle a binary for `aarch64` and rename the folder of the `x86_64` one to `native/linux_x86_64`. Both only depend on glibc 2.25 or newer
 - Reduce the size of the package, so that it can be published again
 
 ### Example
@@ -30,7 +32,7 @@
 - Add a macOS runner
 
 ### Development
-- Add tests, which run on Linux, macOS and Windows, and build the example for all platforms using GitHub Actions
+- Add tests, which run on Linux, macOS and Windows and check the bundled binaries, and build the example for all platforms using GitHub Actions
 - Add `native/build.sh` and `native/build_windows.ps1`, which build `libzmq` with `libsodium` and the draft API for all platforms and are tested on every change
 - Fix all analyzer infos
 - Update the README: supported platforms, building your own binaries and running the tests
