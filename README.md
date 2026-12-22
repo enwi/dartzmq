@@ -14,18 +14,19 @@ Currently supported:
 - Connect (`connect(String address)`)
 - Curve (`setCurvePublicKey(String key)`, `setCurveSecretKey(String key)` and `setCurveServerKey(String key)`)
 - Socket options (`setOption(int option, dynamic value)`)
-- Receiving multipart messages (`ZMessage`)
+- Receiving multipart messages (`ZMessage`) as soon as they arrive, without blocking the isolate
 - Topic subscription for `sub` sockets (`subscribe(String topic)` and `unsubscribe(String topic)`)
 - Monitoring socket states (`ZMonitor` and `MonitoredZSocket`)
 - Asynchronous (`ZSocket`) and Synchronous (`ZSyncSocket`) sockets
 
 
 ## Getting started
-Currently Windows and Android are officially supported as platforms.
-Basically there a no extra setup steps unless the provided zeromq binary does not work for your platform.
-I have tested this on Windows and Android, which both work. 
-Other platforms have not been tested, but should work. 
-If you have tested this plugin on another platform and got it to work, please share your steps and create an issue so I can add it to the list below.
+Android, iOS, Linux (`x86_64` and `aarch64`), macOS and Windows are supported.
+The plugin bundles `libzmq` for all of them, including the draft API, so there are no extra setup steps unless you want to use your own binary.
+CURVE is supported on all platforms except iOS, as the bundled iOS binaries are built without `libsodium`.
+
+The tests run on Linux, macOS and Windows, and the example app is built for all platforms on every change.
+If something does not work on your platform, please create an issue.
 
 ## Usage
 Create context
@@ -123,37 +124,37 @@ context.stop();
 
 ### Using a custom `libzmq` binary
 
-#### Windows
-Place a shared library of `libzmq` next to your executable (for example place `libzmq-v142-mt-4_3_5.dll` in the folder `yourproject/build/windows/runner/Debug/`)
+[`native/build.sh`](native/build.sh) and [`native/build_windows.ps1`](native/build_windows.ps1) build `libzmq` 4.3.5 with `libsodium` (CURVE) and the draft API for all platforms, using the versions set in [`native/versions.env`](native/versions.env). They are tested on every change.
+Adapt the scripts to your needs, for example to change the configure options, and run them to replace the bundled binaries.
 
-> You can use a shared library of `libzmq` or compile it yourself. 
-> Especially when using this on windows you need to make sure that `libzmq` is compiled using `MSVC-2019` if you are using `clang` it will not work ([more info](https://flutterforum.co/t/windows-desktop-flutter-ffi-and-loading-the-clang-library/3842))
+#### Windows
+Run `native/build_windows.ps1`, which requires Visual Studio with C++ support and CMake and replaces `native/win_x64/libzmq-v142-mt-4_3_5.dll`.
+
+You can also place another shared library of `libzmq` next to your executable (for example `yourproject/build/windows/runner/Debug/libzmq-v142-mt-4_3_5.dll`).
+> Make sure that `libzmq` is compiled using MSVC. If it is compiled using `clang` it will not work ([more info](https://flutterforum.co/t/windows-desktop-flutter-ffi-and-loading-the-clang-library/3842))
+
+#### Linux
+Run `native/build.sh linux`, which builds for the architecture of your computer and replaces `native/linux_<arch>/libzmq.so`.
+Use an old distribution for building, as the library does not work with an older version of glibc than it was built with. CI builds them using `manylinux_2_28`.
 
 #### Android
-The bundled binaries are built with [`native/build.sh`](native/build.sh) using NDK r28, which supports devices with 16 KB page size.
+The bundled binaries are built using NDK r28, which supports devices with 16 KB page size.
 `libsodium` and the C++ standard library are linked statically, so `libzmq.so` is the only library you need.
 
-1. Adapt the script to your needs, for example to change the configure options. The versions are set in [`native/versions.env`](native/versions.env)
-2. Run `ANDROID_NDK_HOME=/path/to/ndk native/build.sh android`, which replaces the libraries in `native/jni`
+Run `ANDROID_NDK_HOME=/path/to/ndk native/build.sh android`, which replaces the libraries in `native/jni`.
 
 > Your app needs the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`. Flutter only adds it to debug and profile builds by default. Without it `libzmq` aborts the app as soon as a network socket is created.
 > ```xml
 > <uses-permission android:name="android.permission.INTERNET"/>
 > ```
 
-#### IOS
-> Note IOS arm64 architecture supported so it will run from iPhone5s to the latest Iphone, Ipads devices
-1. To make it Run on simulator you have to modify the `.podspec` file in the ios directory of plugin
-2. Modify the line 
-    - `s.pod_target_xcconfig = { "OTHER_LDFLAGS" => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/$(ARCHS)/libzmq.a -lstdc++" }`
-    - to for example `s.pod_target_xcconfig = { "OTHER_LDFLAGS" => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/libzmq_simulator.a -lstdc++" }`
+#### iOS
+Run `native/build.sh ios`, which requires Xcode and replaces `ios/Frameworks/libzmq.a` (devices, `arm64`) and `ios/Frameworks/libzmq_simulator.a` (simulators, `arm64` and `x86_64`).
+The right one is linked automatically.
 
-#### MacOS
-1. Before running any command set the correct target platform `export MACOSX_DEPLOYMENT_TARGET=11.0`
-2. Run configure with libsodium option `./configure --with-libsodium --enable-drafts`
-3. Run make `make`
-4. Repeat for `arm64` and `x86_64`, then merge the resulting `libzmq.a` (usually found at `src/.libs/libzmq.a`) and `libsodium.a` of both architectures into one universal archive `macos/dartzmq/Frameworks/libdartzmq.a` using `libtool -static -o libdartzmq.a <archives>`
-5. Remove the debug symbols with `strip -S libdartzmq.a`, as they make up most of its size
+#### macOS
+Run `native/build.sh macos`, which requires Xcode and replaces the universal (`arm64` and `x86_64`) library `macos/dartzmq/Frameworks/libdartzmq.a`.
+It contains `libzmq` and `libsodium` without debug symbols, which would make up most of its size.
 
 ## Running the tests
 The tests use the bundled `libzmq` binaries and run on your computer without a device:
