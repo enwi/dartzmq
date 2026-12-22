@@ -391,28 +391,9 @@ Future<void> _pollerMain(List<Object> args) async {
   var events = malloc<ZMQPollerEvent>(capacity);
   var running = true;
 
-  // Tell the owner that commands are accepted now
-  sendPort.send(null);
-
-  // Time since the isolate last returned to its event loop
-  final sinceYield = Stopwatch()..start();
-  while (running) {
-    if (items.length + 1 > capacity) {
-      malloc.free(events);
-      capacity = (items.length + 1) * 2;
-      events = malloc<ZMQPollerEvent>(capacity);
-    }
-
-    final count = _bindings.zmq_poller_wait_all(
-        poller, events, items.length + 1, maxBlockTime.inMilliseconds);
-    if (count < 0 && _bindings.zmq_errno() == ETERM) {
-      // The context was terminated, so the control socket can not be used
-      // anymore
-      break;
-    }
-
-    // Report signaled sockets before processing commands, so that a rearm
-    // command that is already queued can arm them again
+  // Reports and disarms the signaled sockets of the first [count] events.
+  // Returns whether there are commands, i.e. the control socket was signaled.
+  bool reportSignaled(int count) {
     var hasCommands = false;
     for (var i = 0; i < count; ++i) {
       final id = events[i].userData.address;
@@ -426,11 +407,13 @@ Future<void> _pollerMain(List<Object> args) async {
         sendPort.send(id);
       }
     }
+    return hasCommands;
+  }
 
-    // Process all queued commands without blocking
-    while (hasCommands &&
-        running &&
-        _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
+  // Processes all queued commands without blocking
+  void processCommands() {
+    while (
+        running && _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
       final data = _bindings.zmq_msg_data(frame).cast<Uint8>();
       // Copy the data first, as it might not be aligned for 64 bit integers
       final command = Uint8List.fromList(data.asTypedList(3 * sizeOf<Int64>()))
@@ -461,6 +444,33 @@ Future<void> _pollerMain(List<Object> args) async {
           running = false;
           break;
       }
+    }
+  }
+
+  // Tell the owner that commands are accepted now
+  sendPort.send(null);
+
+  // Time since the isolate last returned to its event loop
+  final sinceYield = Stopwatch()..start();
+  while (running) {
+    if (items.length + 1 > capacity) {
+      malloc.free(events);
+      capacity = (items.length + 1) * 2;
+      events = malloc<ZMQPollerEvent>(capacity);
+    }
+
+    final count = _bindings.zmq_poller_wait_all(
+        poller, events, items.length + 1, maxBlockTime.inMilliseconds);
+    if (count < 0 && _bindings.zmq_errno() == ETERM) {
+      // The context was terminated, so the control socket can not be used
+      // anymore
+      break;
+    }
+
+    // Report signaled sockets before processing commands, so that a rearm
+    // command that is already queued can arm them again
+    if (reportSignaled(count)) {
+      processCommands();
     }
 
     // zmq_poller_wait_all blocks the whole isolate, which therefore has to
