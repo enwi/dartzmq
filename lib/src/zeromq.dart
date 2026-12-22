@@ -28,52 +28,32 @@ class ZContext {
   /// Native context
   late final ZMQContext _context;
 
-  /// Native poller used for sockets without a file descriptor
-  late final ZMQPoller _poller;
-
   /// Do we need to shutdown?
   bool _shutdown = false;
 
   /// Used for shutting down asynchronously
   Completer? _stopCompleter;
 
-  /// Polling interval for [_poll] function in [_timer] period
-  late final Duration _pollingInterval;
-
-  /// Timer used for running [_poll] function
-  Timer? _timer;
-
   /// Keeps track of all sockets created by [createSocket].
   final List<ZBaseSocket> _createdSockets = [];
 
-  /// Waits for messages of all [_fdListeners], only exists while there are any
-  _FdPoller? _fdPoller;
+  /// Waits for messages of all [_listeners], only exists while there are any
+  _Poller? _poller;
 
-  /// [_FdPoller]s that have to stop before the context can be terminated
-  final Set<Future<void>> _stoppingFdPollers = {};
+  /// [_Poller]s that have to stop before the context can be terminated
+  final Set<Future<void>> _stoppingPollers = {};
 
-  /// Keeps track of all sockets that are listened to by their file descriptor.
-  final Map<int, _FdListener> _fdListeners = {};
-
-  /// Keeps track of all sockets that are listened to by periodic polling.
-  /// Maps raw zeromq sockets [ZMQSocket] to our wrapper class [ZSocket].
-  final Map<ZMQSocket, ZSocket> _polledSockets = {};
+  /// Keeps track of all sockets that are listened to, by [_Listener.id]
+  final Map<int, _Listener> _listeners = {};
 
   /// Create a new global ZContext
   ///
-  /// Messages are received as soon as they arrive. The only exception are the
-  /// draft socket types [SocketType.server], [SocketType.client],
-  /// [SocketType.radio], [SocketType.dish], [SocketType.channel],
-  /// [SocketType.peer], [SocketType.scatter] and [SocketType.gather], which
-  /// have to be polled periodically.
-  /// [pollingInterval] is the interval used for polling these sockets.
+  /// Messages of all socket types are received as soon as they arrive.
   ///
   /// Note only one context should exist throughout your application
   /// and it should be closed if the app is disposed
-  ZContext({Duration pollingInterval = const Duration(seconds: 1)}) {
+  ZContext() {
     _context = _bindings.zmq_ctx_new();
-    _poller = _bindings.zmq_poller_new();
-    _pollingInterval = pollingInterval;
   }
 
   /// Shutdown zeromq and close all sockets asynchronously.
@@ -85,34 +65,10 @@ class ZContext {
     }
     final completer = _stopCompleter = Completer();
     _shutdown = true;
-    _timer?.cancel();
-    _timer = null;
-    _stopFdPoller();
+    _stopPoller();
     completer.complete(
-        Future.wait(_stoppingFdPollers).then((_) => _shutdownInternal()));
+        Future.wait(_stoppingPollers).then((_) => _shutdownInternal()));
     return completer.future;
-  }
-
-  /// Starts the periodic polling task if it was not started already
-  void _startPolling() {
-    _timer ??= Timer.periodic(_pollingInterval, (timer) => _poll());
-  }
-
-  /// Polling task receiving and handling messages of [_polledSockets]
-  void _poll() {
-    final socketCount = _polledSockets.length;
-    final pollerEvents =
-        malloc.allocate<ZMQPollerEvent>(sizeOf<ZMQPollerEvent>() * socketCount);
-    try {
-      final availableEventCount =
-          _bindings.zmq_poller_wait_all(_poller, pollerEvents, socketCount, 0);
-      for (var eventIdx = 0; eventIdx < availableEventCount; ++eventIdx) {
-        final socket = _polledSockets[pollerEvents[eventIdx].socket]!;
-        while (_isReadable(socket._socket) && _receiveMessage(socket)) {}
-      }
-    } finally {
-      malloc.free(pollerEvents);
-    }
   }
 
   /// Receive a single, possibly multi-part, message without blocking and add it
@@ -168,8 +124,9 @@ class ZContext {
   ///
   /// Has to be called every time pending commands of the socket might have been
   /// processed. Doing so resets the file descriptor, which thus won't notify us
-  /// about messages that became available that way.
-  void _scheduleReceive(_FdListener listener) {
+  /// about messages that became available that way. Thread safe sockets do not
+  /// need this, but it does not hurt either.
+  void _scheduleReceive(_Listener listener) {
     if (listener.receiveScheduled) {
       return;
     }
@@ -178,7 +135,7 @@ class ZContext {
   }
 
   /// Receive all messages available for [listener]
-  void _receive(_FdListener listener) {
+  void _receive(_Listener listener) {
     // Return to the event loop from time to time, so that a constant stream of
     // messages can not block the whole isolate
     const maxMessages = 1000;
@@ -188,7 +145,7 @@ class ZContext {
     try {
       for (var i = 0; i < maxMessages && !done; ++i) {
         // Stop if the socket is not listened to anymore or has no message
-        done = !_fdListeners.containsKey(listener.id) ||
+        done = !_listeners.containsKey(listener.id) ||
             !_isReadable(listener.socket._socket) ||
             !_receiveMessage(listener.socket);
       }
@@ -201,13 +158,15 @@ class ZContext {
         Timer.run(() => _receive(listener));
       } else if (listener.signaled) {
         listener.signaled = false;
-        _fdPoller?.rearm(listener.id);
+        _poller?.rearm(listener.id);
       }
     }
   }
 
+  /// Receives the messages of the socket with the given [id], as reported by
+  /// [_poller]
   void _handleSignaled(int id) {
-    final listener = _fdListeners[id];
+    final listener = _listeners[id];
     if (listener == null) {
       return;
     }
@@ -321,65 +280,52 @@ class ZContext {
       return;
     }
 
-    final fd = _getFd(socket._socket);
-    if (fd == null) {
-      final rc = _bindings.zmq_poller_add(
-          _poller, socket._socket, nullptr, ZMQ_POLLIN);
-      _checkReturnCode(rc);
-      _polledSockets[socket._socket] = socket;
-      _startPolling();
-      return;
-    }
-
-    final listener = _FdListener(socket);
-    final fdPoller = _fdPoller ??=
-        _FdPoller(_context, _handleSignaled, _stopFdPollerIfUnused);
-    _fdListeners[listener.id] = listener;
+    final listener = _Listener(socket);
+    final poller =
+        _poller ??= _Poller(_context, _handleSignaled, _stopPollerIfUnused);
+    _listeners[listener.id] = listener;
     socket._listener = listener;
-    fdPoller.add(listener.id, fd);
+    final fd = _getFd(socket._socket);
+    if (fd != null) {
+      poller.addFd(listener.id, fd);
+    } else {
+      // Thread safe (draft) sockets do not have a file descriptor
+      poller.addSocket(listener.id, socket._socket);
+    }
     // There might already be messages
     _scheduleReceive(listener);
   }
 
   void _stopListening(ZSocket socket) {
     final listener = socket._listener;
-    if (listener != null) {
-      socket._listener = null;
-      _fdListeners.remove(listener.id);
-      _fdPoller?.remove(listener.id);
-      _stopFdPollerIfUnused();
+    if (listener == null) {
       return;
     }
-
-    if (_polledSockets.remove(socket._socket) == null) {
-      return;
-    }
-    _bindings.zmq_poller_remove(_poller, socket._socket);
-    if (_polledSockets.isEmpty) {
-      _timer?.cancel();
-      _timer = null;
-    }
+    socket._listener = null;
+    _listeners.remove(listener.id);
+    _poller?.remove(listener.id);
+    _stopPollerIfUnused();
   }
 
-  /// Stops [_fdPoller] if there are no listeners left.
+  /// Stops [_poller] if there are no listeners left.
   ///
   /// It is kept while its isolate is still starting, so that it can be reused
   /// and there is never more than one of them starting at the same time.
-  void _stopFdPollerIfUnused() {
-    if (_fdListeners.isEmpty && (_fdPoller?.isRunning ?? false)) {
-      _stopFdPoller();
+  void _stopPollerIfUnused() {
+    if (_listeners.isEmpty && (_poller?.isRunning ?? false)) {
+      _stopPoller();
     }
   }
 
-  void _stopFdPoller() {
-    final fdPoller = _fdPoller;
-    if (fdPoller == null) {
+  void _stopPoller() {
+    final poller = _poller;
+    if (poller == null) {
       return;
     }
-    _fdPoller = null;
-    final stopped = fdPoller.stop();
-    _stoppingFdPollers.add(stopped);
-    stopped.whenComplete(() => _stoppingFdPollers.remove(stopped));
+    _poller = null;
+    final stopped = poller.stop();
+    _stoppingPollers.add(stopped);
+    stopped.whenComplete(() => _stoppingPollers.remove(stopped));
   }
 
   void _handleSocketClosed(ZBaseSocket socket) {
@@ -397,18 +343,14 @@ class ZContext {
     }
     _createdSockets.clear();
 
-    // The poller has to be destroyed before terminating the context
-    final pollerPointer = malloc<ZMQPoller>()..value = _poller;
-    _bindings.zmq_poller_destroy(pollerPointer);
-    malloc.free(pollerPointer);
-
     _bindings.zmq_ctx_term(_context);
   }
 }
 
-/// A socket that is listened to by using its file descriptor
-class _FdListener {
-  static int _nextId = 0;
+/// A socket that is listened to by using [ZContext._poller]
+class _Listener {
+  // 0 is not a valid id of [_Poller]
+  static int _nextId = 1;
 
   final int id = _nextId++;
   final ZSocket socket;
@@ -416,8 +358,8 @@ class _FdListener {
   /// Is [ZContext._receive] already scheduled?
   bool receiveScheduled = false;
 
-  /// Was the file descriptor signaled and has to be rearmed?
+  /// Was the socket reported by [ZContext._poller] and has to be rearmed?
   bool signaled = false;
 
-  _FdListener(this.socket);
+  _Listener(this.socket);
 }

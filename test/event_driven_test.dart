@@ -8,10 +8,8 @@ import 'src/utils.dart';
 void main() {
   setUpAll(loadLibzmq);
 
-  // Sockets have to be received from without polling, so use an interval that
-  // is too long for any test to pass
   ZContext createContext() {
-    final context = ZContext(pollingInterval: const Duration(minutes: 5));
+    final context = ZContext();
     addTearDown(context.stop);
     return context;
   }
@@ -123,16 +121,66 @@ void main() {
     }
   });
 
-  test('thread safe sockets are polled', () async {
-    final context = ZContext(pollingInterval: const Duration(milliseconds: 10));
-    addTearDown(context.stop);
-    final address = inprocAddress();
-    final server = asyncSocket(context, SocketType.server)..bind(address);
-    final client = asyncSocket(context, SocketType.client)..connect(address);
+  group('thread safe sockets', () {
+    test('receive messages immediately', () async {
+      final context = createContext();
+      final address = await tcpAddress();
+      final server = asyncSocket(context, SocketType.channel)..bind(address);
+      final client = asyncSocket(context, SocketType.channel)..connect(address);
+      server.messages.listen(server.sendMessage);
+      final replies = StreamIterator(client.messages);
 
-    client.send([42]);
+      for (var i = 0; i < 1000; ++i) {
+        client.send([i & 0xFF]);
+        await replies.moveNext();
+        expect(replies.current.single.payload, [i & 0xFF]);
+      }
+    });
 
-    expect((await server.messages.first).single.payload, [42]);
+    test('receive many messages in order', () async {
+      const count = 50000;
+      final context = createContext();
+      final address = inprocAddress();
+      final server = asyncSocket(context, SocketType.server)
+        ..setOption(ZMQ_RCVHWM, 0)
+        ..bind(address);
+      final client = asyncSocket(context, SocketType.client)
+        ..setOption(ZMQ_SNDHWM, 0)
+        ..connect(address);
+
+      for (var i = 0; i < count; ++i) {
+        client.send([i & 0xFF, i >> 8]);
+      }
+
+      var expected = 0;
+      await for (final payload in server.payloads.take(count)) {
+        if ((payload[0] | payload[1] << 8) != expected++) {
+          fail('Wrong order');
+        }
+      }
+    });
+
+    test('can be listened to repeatedly together with other sockets', () async {
+      final context = createContext();
+      final pullAddress = inprocAddress();
+      final pull = asyncSocket(context, SocketType.pull)..bind(pullAddress);
+      final push = asyncSocket(context, SocketType.push)..connect(pullAddress);
+      final pulled = StreamIterator(pull.messages);
+
+      for (var i = 0; i < 100; ++i) {
+        final address = inprocAddress();
+        final server = asyncSocket(context, SocketType.server)..bind(address);
+        final client = asyncSocket(context, SocketType.client)
+          ..connect(address);
+        client.send([i]);
+        push.send([i]);
+        expect((await server.messages.first).single.payload, [i]);
+        expect(await pulled.moveNext(), isTrue);
+        expect(pulled.current.single.payload, [i]);
+        server.close();
+        client.close();
+      }
+    });
   });
 
   test('events of a monitored socket are received', () async {

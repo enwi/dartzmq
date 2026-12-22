@@ -4,82 +4,85 @@ part of 'zeromq.dart';
 // ======================
 //
 // [ZContext] has to notice when a socket can receive a message, without
-// blocking its isolate and without using the socket in another thread, as
-// ZeroMQ sockets are not thread safe.
+// blocking its isolate. Most ZeroMQ sockets are not thread safe, so they must
+// only be used by the isolate that created them.
 //
-// Every socket that is not thread safe has a file descriptor ([ZMQ_FD]) that
-// is signaled whenever the state of the socket might have changed. Only these
-// file descriptors are handed to a helper isolate ([_fdPollerMain]), which
-// blocks in `zmq_poll` until one of them is signaled and then sends the id of
-// the socket back to the owning isolate. The owning isolate then receives all
-// available messages itself (see [ZContext._receive]).
+// A helper isolate ([_pollerMain]) therefore waits in `zmq_poller_wait_all`
+// and sends the id of every socket that might have become readable back to
+// the owning isolate, which then receives all available messages itself (see
+// [ZContext._receive]). The helper waits for
+// - the file descriptor ([ZMQ_FD]) of sockets that are not thread safe. Only
+//   the file descriptor is used by the helper, never the socket itself.
+// - thread safe (draft) sockets like [SocketType.server] directly, as they do
+//   not have a file descriptor, but may be used by any thread.
 //
 // Overview of one message:
 //
 //   owning isolate                       helper isolate
 //   --------------                       --------------
-//   _FdPoller.add(id, fd)  -- control --> watch fd
+//   _Poller.addFd(id, fd)  -- control --> watch fd
 //                                        fd is signaled, stop watching fd
 //   ZContext._handleSignaled(id) <-- port -- send id
 //   receive all messages
-//   _FdPoller.rearm(id)    -- control --> watch fd again
+//   _Poller.rearm(id)      -- control --> watch fd again
 //
 // Commands are sent through a PAIR socket using the inproc transport
-// ("control"). This socket is polled by the helper as well, so a command
-// wakes it up immediately. Signals are sent back through a [SendPort], which
-// is handled by the event loop of the owning isolate.
-//
-// Thread safe (draft) socket types do not have a file descriptor and are
-// still polled using the `pollingInterval` of [ZContext].
+// ("control"). This socket is part of the `zmq_poller` as well, so a command
+// wakes the helper up immediately. Signals are sent back through a
+// [SendPort], which is handled by the event loop of the owning isolate.
 
-/// Command of [_FdPoller] to start watching a file descriptor
+/// Command of [_Poller] to start watching a file descriptor
 ///
-/// Each command sent to [_fdPollerMain] consists of three 64 bit integers:
-/// the command, the id of the file descriptor and the file descriptor itself.
-/// Unused values are 0.
-const int _cmdAdd = 0;
+/// Each command sent to [_pollerMain] consists of three 64 bit integers: the
+/// command, the id of the socket and a value depending on the command. Unused
+/// values are 0.
+const int _cmdAddFd = 0;
 
-/// Command to stop watching a file descriptor, answered with an
-/// acknowledgement
-const int _cmdRemove = 1;
+/// Command to start watching a thread safe socket, whose address is the value
+const int _cmdAddSocket = 1;
 
-/// Command to watch a file descriptor again after it was signaled
-const int _cmdRearm = 2;
+/// Command to stop watching a socket, answered with an acknowledgement
+const int _cmdRemove = 2;
+
+/// Command to watch a socket again after it was signaled
+const int _cmdRearm = 3;
 
 /// Command to stop the helper isolate, answered with an acknowledgement
-const int _cmdStop = 3;
+const int _cmdStop = 4;
 
 /// Waits for sockets to become readable without blocking the calling isolate.
 ///
-/// ZeroMQ sockets must not be shared between threads, so the sockets always
-/// stay in the isolate that created them. Only their file descriptor
-/// ([ZMQ_FD]) is handed to a helper isolate, which blocks until one of them is
-/// signaled and then notifies the owning isolate.
+/// Sockets stay in the isolate that created them. A helper isolate waits for
+/// them and notifies the owning isolate, see the overview at the top of this
+/// file.
 ///
-/// A signaled file descriptor stays signaled until the owner has processed the
-/// socket's pending commands. The helper therefore ignores a file descriptor
-/// after reporting it, until [rearm] is called.
+/// A file descriptor stays signaled until the owner has processed the pending
+/// commands of its socket, and a thread safe socket stays readable until the
+/// owner has received its messages. The helper therefore stops watching a
+/// socket after reporting it, until [rearm] is called.
 ///
-/// File descriptors are identified by an id chosen by the caller, as the same
-/// number might be reused by the operating system once a socket is closed.
+/// Sockets are identified by an id chosen by the caller, which must be greater
+/// than 0. File descriptors can not be used for this, as the same number might
+/// be reused by the operating system once a socket is closed, and thread safe
+/// sockets do not have one.
 ///
 /// Lifecycle:
-/// 1. The constructor spawns the helper isolate. File descriptors added until
-///    it is running are kept in [_pending].
-/// 2. Once the helper reports that it is running, the pending file
-///    descriptors are sent to it and [_onRunning] is called.
+/// 1. The constructor spawns the helper isolate. Sockets added until it is
+///    running are kept in [_pending].
+/// 2. Once the helper reports that it is running, the pending sockets are sent
+///    to it and [_onRunning] is called.
 /// 3. [stop] stops the helper isolate and closes the control socket. A
 ///    stopped poller can not be started again, a new one has to be created.
 ///
 /// All methods have to be called from the isolate that created the poller.
-class _FdPoller {
+class _Poller {
   /// Used for a unique inproc endpoint of each poller of the process
   static int _nextEndpointId = 0;
 
   /// Context of the control socket, shared with the helper isolate
   final ZMQContext _context;
 
-  /// Called with the id of a file descriptor once it is signaled
+  /// Called with the id of a socket once it might have become readable
   final void Function(int id) _onSignaled;
 
   /// Called once the helper isolate is running, e.g. to stop it again if all
@@ -93,8 +96,9 @@ class _FdPoller {
   /// It is bound by this isolate and connected by the helper isolate.
   late final ZMQSocket _control;
 
-  /// File descriptors added before the helper isolate was running, by id
-  final Map<int, int> _pending = {};
+  /// Add commands of sockets added before the helper isolate was running, by
+  /// id. Each one consists of the command and its value.
+  final Map<int, List<int>> _pending = {};
 
   /// Is the helper isolate running and accepting commands?
   bool _running = false;
@@ -107,11 +111,11 @@ class _FdPoller {
 
   /// Creates the control socket and spawns the helper isolate.
   ///
-  /// [_onSignaled] is called with the id of a file descriptor every time it
-  /// was signaled and [_onRunning] once the helper isolate is running.
+  /// [_onSignaled] is called with the id of a socket every time it might have
+  /// become readable and [_onRunning] once the helper isolate is running.
   ///
   /// Throws a [ZeroMQException] if the control socket can not be created.
-  _FdPoller(this._context, this._onSignaled, this._onRunning) {
+  _Poller(this._context, this._onSignaled, this._onRunning) {
     _control = _bindings.zmq_socket(_context, ZMQ_PAIR);
     if (_control == nullptr) {
       _port.close();
@@ -133,7 +137,7 @@ class _FdPoller {
     // resources can not be sent to another isolate. It connects its own end of
     // the control socket to the endpoint bound above.
     Isolate.spawn(
-      _fdPollerMain,
+      _pollerMain,
       [_context.address, address, _port.sendPort],
       debugName: 'dartzmq-poller',
     ).then<void>((_) {}, onError: (Object error, StackTrace stackTrace) {
@@ -142,24 +146,36 @@ class _FdPoller {
     });
   }
 
-  /// Start watching [fd], which is identified by [id] from now on.
+  /// Start watching the file descriptor [fd] of a socket that is not thread
+  /// safe, see [_getFd]. The socket is identified by [id] from now on.
   ///
   /// [id] is reported to [_onSignaled] every time [fd] is signaled. After that
-  /// the file descriptor is not watched until [rearm] is called.
-  void add(int id, int fd) {
+  /// it is not watched until [rearm] is called.
+  void addFd(int id, int fd) => _add(_cmdAddFd, id, fd);
+
+  /// Start watching the thread safe [socket], which is identified by [id] from
+  /// now on.
+  ///
+  /// [id] is reported to [_onSignaled] every time a message can be received.
+  /// After that the socket is not watched until [rearm] is called.
+  void addSocket(int id, ZMQSocket socket) =>
+      _add(_cmdAddSocket, id, socket.address);
+
+  void _add(int command, int id, int value) {
+    assert(id > 0);
     if (_running) {
-      _send(_cmdAdd, id, fd);
+      _send(command, id, value);
     } else {
-      _pending[id] = fd;
+      _pending[id] = [command, value];
     }
   }
 
-  /// Stop watching the file descriptor with the given [id].
+  /// Stop watching the socket with the given [id].
   ///
-  /// It is safe to close the corresponding socket once this function returns:
-  /// it blocks until the helper isolate acknowledged the command, so the
-  /// helper never polls a closed file descriptor, or one that was reused by
-  /// the operating system for something else.
+  /// It is safe to close the socket once this function returns: it blocks
+  /// until the helper isolate acknowledged the command, so the helper never
+  /// polls a closed socket or file descriptor, or one that was reused by the
+  /// operating system for something else.
   ///
   /// A signal of [id] that is already on its way might still be reported to
   /// [_onSignaled] afterwards, so callers have to ignore unknown ids.
@@ -172,15 +188,14 @@ class _FdPoller {
     }
   }
 
-  /// Watch the file descriptor with the given [id] again after it was reported.
+  /// Watch the socket with the given [id] again after it was reported.
   ///
-  /// Has to be called once all pending commands of the socket were processed,
-  /// e.g. by reading [ZMQ_EVENTS] until no message can be received anymore.
-  /// Until then the file descriptor stays signaled, and watching it would only
-  /// make the helper isolate spin.
+  /// Has to be called once all available messages were received, which also
+  /// processes the pending commands of the socket and thereby resets its file
+  /// descriptor. Until then the socket would be reported again and again, and
+  /// the helper isolate would only spin.
   ///
-  /// Unknown ids are ignored, e.g. if the file descriptor was removed in the
-  /// meantime.
+  /// Unknown ids are ignored, e.g. if the socket was removed in the meantime.
   void rearm(int id) {
     if (_running) {
       _send(_cmdRearm, id);
@@ -207,7 +222,7 @@ class _FdPoller {
   }
 
   /// Handles a message of the helper isolate: `null` once it is running,
-  /// otherwise the id of a signaled file descriptor.
+  /// otherwise the id of a signaled socket.
   void _handleMessage(dynamic message) {
     if (message is int) {
       // Signals that arrive after the poller was stopped are ignored
@@ -223,13 +238,13 @@ class _FdPoller {
       _stopHelper();
       return;
     }
-    _pending.forEach((id, fd) => _send(_cmdAdd, id, fd));
+    _pending.forEach((id, command) => _send(command[0], id, command[1]));
     _pending.clear();
     _onRunning();
   }
 
   /// Stops the running helper isolate and waits until it acknowledged that
-  /// it does not use the control socket anymore
+  /// it does not use any socket anymore
   void _stopHelper() {
     _send(_cmdStop);
     _waitForAck();
@@ -248,14 +263,14 @@ class _FdPoller {
     }
   }
 
-  /// Sends [command] for the file descriptor [fd] with the given [id] to the
-  /// helper isolate, retrying if a signal interrupted the call.
+  /// Sends [command] with the given socket [id] and [value] to the helper
+  /// isolate, retrying if a signal interrupted the call.
   ///
   /// Never blocks for long, as the inproc PAIR socket queues the command until
   /// the helper isolate reads it.
-  void _send(int command, [int id = 0, int fd = 0]) {
+  void _send(int command, [int id = 0, int value = 0]) {
     final data = malloc<Int64>(3);
-    data.asTypedList(3).setAll(0, [command, id, fd]);
+    data.asTypedList(3).setAll(0, [command, id, value]);
     int rc;
     do {
       rc = _bindings.zmq_send(_control, data.cast(), 3 * sizeOf<Int64>(), 0);
@@ -281,16 +296,57 @@ class _FdPoller {
   }
 }
 
-/// Entry point of the helper isolate used by [_FdPoller].
+/// A socket watched by [_pollerMain]
+class _PollerItem {
+  /// File descriptor of a socket that is not thread safe
+  final int fd;
+
+  /// Thread safe socket, [nullptr] if [fd] is used
+  final ZMQSocket socket;
+
+  /// Is the socket watched, i.e. was it not reported since it was added or
+  /// rearmed?
+  bool armed = true;
+
+  _PollerItem.fd(this.fd) : socket = nullptr;
+
+  _PollerItem.socket(this.socket) : fd = 0;
+
+  /// Adds this item to [poller] with the given [id] as user data
+  void add(ZMQPoller poller, int id) {
+    final userData = Pointer<Void>.fromAddress(id);
+    _checkReturnCode(socket == nullptr
+        ? _bindings.zmq_poller_add_fd(poller, fd, userData, ZMQ_POLLIN)
+        : _bindings.zmq_poller_add(poller, socket, userData, ZMQ_POLLIN));
+  }
+
+  /// Watches this item if [armed] is true, otherwise it is ignored by [poller]
+  void setArmed(ZMQPoller poller, bool armed) {
+    this.armed = armed;
+    final events = armed ? ZMQ_POLLIN : 0;
+    _checkReturnCode(socket == nullptr
+        ? _bindings.zmq_poller_modify_fd(poller, fd, events)
+        : _bindings.zmq_poller_modify(poller, socket, events));
+  }
+
+  /// Removes this item from [poller]
+  void remove(ZMQPoller poller) {
+    _checkReturnCode(socket == nullptr
+        ? _bindings.zmq_poller_remove_fd(poller, fd)
+        : _bindings.zmq_poller_remove(poller, socket));
+  }
+}
+
+/// Entry point of the helper isolate used by [_Poller].
 ///
 /// [args] contains the address of the context, the endpoint of the control
-/// socket and the [SendPort] used for reporting to the [_FdPoller].
+/// socket and the [SendPort] used for reporting to the [_Poller].
 ///
-/// The helper waits for the control socket and all armed file descriptors in
-/// one call to `zmq_poll`. A signaled file descriptor is reported by sending
-/// its id and disarmed until a [_cmdRearm] command arrives. The helper runs
-/// until it receives [_cmdStop] or the context is terminated.
-Future<void> _fdPollerMain(List<Object> args) async {
+/// The helper waits for the control socket and all armed sockets in one
+/// `zmq_poller`. A signaled socket is reported by sending its id and disarmed
+/// until a [_cmdRearm] command arrives. The helper runs until it receives
+/// [_cmdStop] or the context is terminated.
+Future<void> _pollerMain(List<Object> args) async {
   // Maximum time to block. The isolate regularly has to return to its event
   // loop, so that hot reload, hot restart and debugging keep working.
   const maxBlockTime = Duration(milliseconds: 500);
@@ -307,6 +363,11 @@ Future<void> _fdPollerMain(List<Object> args) async {
   malloc.free(endpoint);
   _checkReturnCode(rc);
 
+  // The control socket is the only item without user data (id 0)
+  var poller = _bindings.zmq_poller_new();
+  _checkReturnCode(
+      _bindings.zmq_poller_add(poller, control, nullptr, ZMQ_POLLIN));
+
   // Reused for every command
   final frame = ZMQBindings.allocateMessage();
   _bindings.zmq_msg_init(frame);
@@ -319,61 +380,13 @@ Future<void> _fdPollerMain(List<Object> args) async {
         _bindings.zmq_errno() == constants.EINTR) {}
   }
 
-  // All watched file descriptors, by id
-  final fds = <int, int>{};
+  // All watched sockets, by id
+  final items = <int, _PollerItem>{};
 
-  // Ids of the file descriptors that are polled, i.e. that were not reported
-  // since they were added or rearmed
-  final armed = <int>{};
-
-  // Poll items: the control socket at index 0, followed by the armed file
-  // descriptors. Grows when needed.
-  var items = _PollItems(16);
+  // Receives the events of `zmq_poller_wait_all`. Grows when needed.
+  var capacity = 16;
+  var events = malloc<ZMQPollerEvent>(capacity);
   var running = true;
-
-  // Reports the signaled file descriptors of [ids], whose poll items start at
-  // index 1, and disarms them
-  void reportSignaled(List<int> ids) {
-    for (var i = 0; i < ids.length; ++i) {
-      if (items.isSignaled(i + 1)) {
-        armed.remove(ids[i]);
-        sendPort.send(ids[i]);
-      }
-    }
-  }
-
-  // Processes all queued commands without blocking
-  void processCommands() {
-    while (
-        running && _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
-      final data = _bindings.zmq_msg_data(frame).cast<Uint8>();
-      // Copy the data first, as it might not be aligned for 64 bit integers
-      final command = Uint8List.fromList(data.asTypedList(3 * sizeOf<Int64>()))
-          .buffer
-          .asInt64List();
-      final id = command[1];
-      switch (command[0]) {
-        case _cmdAdd:
-          fds[id] = command[2];
-          armed.add(id);
-          break;
-        case _cmdRemove:
-          fds.remove(id);
-          armed.remove(id);
-          sendAck();
-          break;
-        case _cmdRearm:
-          if (fds.containsKey(id)) {
-            armed.add(id);
-          }
-          break;
-        case _cmdStop:
-          sendAck();
-          running = false;
-          break;
-      }
-    }
-  }
 
   // Tell the owner that commands are accepted now
   sendPort.send(null);
@@ -381,98 +394,96 @@ Future<void> _fdPollerMain(List<Object> args) async {
   // Time since the isolate last returned to its event loop
   final sinceYield = Stopwatch()..start();
   while (running) {
-    // Rebuild the poll items, as the armed file descriptors change constantly
-    if (armed.length + 1 > items.capacity) {
-      items.free();
-      items = _PollItems((armed.length + 1) * 2);
-    }
-    items.set(0, control, 0);
-    final ids = armed.toList(growable: false);
-    for (var i = 0; i < ids.length; ++i) {
-      items.set(i + 1, nullptr, fds[ids[i]]!);
+    if (items.length + 1 > capacity) {
+      malloc.free(events);
+      capacity = (items.length + 1) * 2;
+      events = malloc<ZMQPollerEvent>(capacity);
     }
 
-    final count = _bindings.zmq_poll(
-        items.pointer, ids.length + 1, maxBlockTime.inMilliseconds);
+    final count = _bindings.zmq_poller_wait_all(
+        poller, events, items.length + 1, maxBlockTime.inMilliseconds);
     if (count < 0 && _bindings.zmq_errno() == ETERM) {
       // The context was terminated, so the control socket can not be used
       // anymore
       break;
     }
 
-    if (count > 0) {
-      // Report signaled file descriptors before processing commands, so that a
-      // rearm command that is already queued can arm them again
-      reportSignaled(ids);
-      processCommands();
+    // Report signaled sockets before processing commands, so that a rearm
+    // command that is already queued can arm them again
+    var hasCommands = false;
+    for (var i = 0; i < count; ++i) {
+      final id = events[i].userData.address;
+      if (id == 0) {
+        hasCommands = true;
+        continue;
+      }
+      final item = items[id];
+      if (item != null && item.armed) {
+        item.setArmed(poller, false);
+        sendPort.send(id);
+      }
     }
 
-    // zmq_poll blocks the whole isolate, which therefore has to return to its
-    // event loop regularly. Doing so after a timeout or error, or after
-    // [maxBlockTime] of constant activity, keeps the latency low.
+    // Process all queued commands without blocking
+    while (hasCommands &&
+        running &&
+        _bindings.zmq_msg_recv(frame, control, ZMQ_DONTWAIT) >= 0) {
+      final data = _bindings.zmq_msg_data(frame).cast<Uint8>();
+      // Copy the data first, as it might not be aligned for 64 bit integers
+      final command = Uint8List.fromList(data.asTypedList(3 * sizeOf<Int64>()))
+          .buffer
+          .asInt64List();
+      final id = command[1];
+      switch (command[0]) {
+        case _cmdAddFd:
+        case _cmdAddSocket:
+          final item = command[0] == _cmdAddFd
+              ? _PollerItem.fd(command[2])
+              : _PollerItem.socket(ZMQSocket.fromAddress(command[2]));
+          item.add(poller, id);
+          items[id] = item;
+          break;
+        case _cmdRemove:
+          items.remove(id)?.remove(poller);
+          sendAck();
+          break;
+        case _cmdRearm:
+          final item = items[id];
+          if (item != null && !item.armed) {
+            item.setArmed(poller, true);
+          }
+          break;
+        case _cmdStop:
+          running = false;
+          break;
+      }
+    }
+
+    // zmq_poller_wait_all blocks the whole isolate, which therefore has to
+    // return to its event loop regularly. Doing so after a timeout or error,
+    // or after [maxBlockTime] of constant activity, keeps the latency low.
     if (running && (count <= 0 || sinceYield.elapsed > maxBlockTime)) {
       await Future<void>.delayed(Duration.zero);
       sinceYield.reset();
     }
   }
 
-  items.free();
+  // Destroying the poller detaches it from all thread safe sockets, which
+  // therefore have to be open still: the owner only closes them after the
+  // acknowledgement below.
+  final pollerPointer = malloc<ZMQPoller>()..value = poller;
+  _bindings.zmq_poller_destroy(pollerPointer);
+  malloc.free(pollerPointer);
+  poller = nullptr;
+  if (!running) {
+    sendAck();
+  }
+
+  malloc.free(events);
   malloc.free(ack);
   _bindings.zmq_msg_close(frame);
   malloc.free(frame);
   _bindings.zmq_close(control);
-}
-
-/// Native array of `zmq_pollitem_t`, whose layout differs on Windows
-///
-/// On Windows the file descriptor is a 64 bit `SOCKET` instead of an `int`.
-/// The array has to be released using [free].
-class _PollItems {
-  /// Maximum number of items
-  final int capacity;
-
-  /// Address of the first item, as expected by `zmq_poll`
-  final Pointer<Void> pointer;
-
-  /// Allocates an uninitialized array of [capacity] items
-
-  _PollItems(this.capacity)
-      : pointer = malloc
-            .allocate<Uint8>(capacity *
-                (Platform.isWindows
-                    ? sizeOf<ZMQPollItemWindows>()
-                    : sizeOf<ZMQPollItem>()))
-            .cast();
-
-  /// Polls the item at [index] for incoming messages.
-  ///
-  /// Either [socket] is a ZeroMQ socket, or it is [nullptr] and [fd] is a file
-  /// descriptor.
-  void set(int index, ZMQSocket socket, int fd) {
-    if (Platform.isWindows) {
-      pointer.cast<ZMQPollItemWindows>()[index]
-        ..socket = socket
-        ..fd = fd
-        ..events = ZMQ_POLLIN
-        ..revents = 0;
-    } else {
-      pointer.cast<ZMQPollItem>()[index]
-        ..socket = socket
-        ..fd = fd
-        ..events = ZMQ_POLLIN
-        ..revents = 0;
-    }
-  }
-
-  /// Whether `zmq_poll` reported any event for the item at [index]
-  bool isSignaled(int index) =>
-      (Platform.isWindows
-          ? pointer.cast<ZMQPollItemWindows>()[index].revents
-          : pointer.cast<ZMQPollItem>()[index].revents) !=
-      0;
-
-  /// Releases the native memory
-  void free() => malloc.free(pointer);
 }
 
 /// Sets the integer [option] of [socket] to [value].

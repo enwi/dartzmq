@@ -350,8 +350,8 @@ class ZSocket extends ZBaseSocket {
   /// StreamController for providing received [ZMessage]s as a stream
   late final StreamController<ZMessage> _controller;
 
-  /// Set while this socket is listened to by using its file descriptor
-  _FdListener? _listener;
+  /// Set while this socket is listened to
+  _Listener? _listener;
 
   /// Stream of received [ZMessage]s
   Stream<ZMessage> get messages => _controller.stream;

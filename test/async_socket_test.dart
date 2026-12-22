@@ -8,7 +8,7 @@ void main() {
 
   setUpAll(() {
     loadLibzmq();
-    context = ZContext(pollingInterval: const Duration(milliseconds: 10));
+    context = ZContext();
   });
 
   group('asynchronous sockets', () {
