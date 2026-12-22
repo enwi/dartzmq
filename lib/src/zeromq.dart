@@ -170,10 +170,11 @@ class ZContext {
   /// processed. Doing so resets the file descriptor, which thus won't notify us
   /// about messages that became available that way.
   void _scheduleReceive(_FdListener listener) {
-    if (!listener.receiveScheduled) {
-      listener.receiveScheduled = true;
-      scheduleMicrotask(() => _receive(listener));
+    if (listener.receiveScheduled) {
+      return;
     }
+    listener.receiveScheduled = true;
+    scheduleMicrotask(() => _receive(listener));
   }
 
   /// Receive all messages available for [listener]
@@ -207,11 +208,12 @@ class ZContext {
 
   void _handleSignaled(int id) {
     final listener = _fdListeners[id];
-    if (listener != null) {
-      listener.signaled = true;
-      if (!listener.receiveScheduled) {
-        _receive(listener);
-      }
+    if (listener == null) {
+      return;
+    }
+    listener.signaled = true;
+    if (!listener.receiveScheduled) {
+      _receive(listener);
     }
   }
 
@@ -346,12 +348,16 @@ class ZContext {
       _fdListeners.remove(listener.id);
       _fdPoller?.remove(listener.id);
       _stopFdPollerIfUnused();
-    } else if (_polledSockets.remove(socket._socket) != null) {
-      _bindings.zmq_poller_remove(_poller, socket._socket);
-      if (_polledSockets.isEmpty) {
-        _timer?.cancel();
-        _timer = null;
-      }
+      return;
+    }
+
+    if (_polledSockets.remove(socket._socket) == null) {
+      return;
+    }
+    _bindings.zmq_poller_remove(_poller, socket._socket);
+    if (_polledSockets.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
     }
   }
 
@@ -367,12 +373,13 @@ class ZContext {
 
   void _stopFdPoller() {
     final fdPoller = _fdPoller;
-    if (fdPoller != null) {
-      _fdPoller = null;
-      final stopped = fdPoller.stop();
-      _stoppingFdPollers.add(stopped);
-      stopped.whenComplete(() => _stoppingFdPollers.remove(stopped));
+    if (fdPoller == null) {
+      return;
     }
+    _fdPoller = null;
+    final stopped = fdPoller.stop();
+    _stoppingFdPollers.add(stopped);
+    stopped.whenComplete(() => _stoppingFdPollers.remove(stopped));
   }
 
   void _handleSocketClosed(ZBaseSocket socket) {
