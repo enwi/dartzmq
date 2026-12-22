@@ -1,4 +1,4 @@
-## 1.0.0-dev.18
+## 1.0.0
 
 ### Breaking changes
 - `sendString` encodes strings as UTF-8. It used to truncate every UTF-16 code unit to a single byte, which corrupted all characters outside of Latin-1. This also changes the bytes sent for non-ASCII Latin-1 characters like `é`
