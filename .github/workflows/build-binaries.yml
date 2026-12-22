@@ -35,6 +35,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - name: Install NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
       - run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358" native/build.sh android
@@ -90,6 +91,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - shell: pwsh
         run: native/build_windows.ps1
       - run: flutter pub get
@@ -101,27 +103,44 @@ jobs:
           if-no-files-found: error
 
   # Apple silicon runners are often not available for a long time, so the
-  # libraries are built on Intel and only tested on Apple silicon after merging
-  macos:
+  # libraries are built on Intel and only tested on Apple silicon after merging.
+  # macOS and iOS share a job, as there are only a few macOS runners.
+  apple:
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: native/build.sh macos
-      - run: flutter pub get
-      - run: tool/build_macos_test_library.sh
-      - run: dart test
+          cache: true
+      - id: macos
+        run: native/build.sh macos
+      - name: Test macOS library
+        if: ${{ !cancelled() && steps.macos.outcome == 'success' }}
+        run: |
+          flutter pub get
+          tool/build_macos_test_library.sh
+          dart test
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.macos.outcome == 'success' }}
         with:
           name: macos
           path: macos/dartzmq/Frameworks
           if-no-files-found: error
+      # Independent of the macOS library
+      - id: ios
+        if: ${{ !cancelled() }}
+        run: native/build.sh ios
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.ios.outcome == 'success' }}
+        with:
+          name: ios
+          path: ios/Frameworks
+          if-no-files-found: error
 
   macos-arm64:
-    needs: macos
+    needs: apple
     if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 30
@@ -130,6 +149,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - uses: actions/download-artifact@v8
         with:
           name: macos
@@ -137,15 +157,3 @@ jobs:
       - run: flutter pub get
       - run: tool/build_macos_test_library.sh
       - run: dart test
-
-  ios:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - run: native/build.sh ios
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ios
-          path: ios/Frameworks
-          if-no-files-found: error
