@@ -215,7 +215,11 @@ class _Poller {
   ///
   /// Calling this function more than once returns the same [Future].
   Future<void> stop() {
-    final completer = _stopCompleter ??= Completer<void>();
+    final stopCompleter = _stopCompleter;
+    if (stopCompleter != null) {
+      return stopCompleter.future;
+    }
+    final completer = _stopCompleter = Completer<void>();
     _pending.clear();
     if (_running) {
       _stopHelper();
