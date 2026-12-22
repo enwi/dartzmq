@@ -118,7 +118,13 @@ class ZContext {
   /// Receive a single, possibly multi-part, message without blocking and add it
   /// to the stream of [socket].
   ///
-  /// Returns false if there was no message
+  /// Returns false if there was no message. This is not an error, as the
+  /// socket is checked whenever a message might be available. Throws a
+  /// [ZeroMQException] for any other error, e.g. ETERM once the context is
+  /// terminated.
+  ///
+  /// The return code is checked here instead of by [_checkReturnCode], as
+  /// EINTR and EAGAIN have to be handled rather than thrown.
   bool _receiveMessage(ZSocket socket) {
     final frame = ZMQBindings.allocateMessage();
     _bindings.zmq_msg_init(frame); // always returns 0
@@ -128,9 +134,15 @@ class ZContext {
         final rc = _bindings.zmq_msg_recv(frame, socket._socket, ZMQ_DONTWAIT);
         if (rc < 0) {
           final errorCode = _bindings.zmq_errno();
+          // A signal interrupted the call before a frame was received, so
+          // nothing is lost by simply trying again
           if (errorCode == constants.EINTR) {
             continue;
           }
+          // No message available, which ZMQ_DONTWAIT reports as EAGAIN.
+          // ZeroMQ delivers all frames of a multi-part message at once, so
+          // this only happens for the first frame and never drops a partially
+          // received message.
           if (errorCode == constants.EAGAIN) {
             return false;
           }
