@@ -53,7 +53,8 @@ jobs:
             target: linux
           - os: windows-latest
             target: windows
-          - os: macos-latest
+          # Apple silicon runners are often not available for a long time
+          - os: macos-15-intel
             target: ios
             args: --no-codesign
     runs-on: ${{ matrix.os }}

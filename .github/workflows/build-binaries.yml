@@ -100,8 +100,10 @@ jobs:
           path: native/win_x64
           if-no-files-found: error
 
+  # Apple silicon runners are often not available for a long time, so the
+  # libraries are built on Intel and only tested on Apple silicon after merging
   macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -118,9 +120,10 @@ jobs:
           path: macos/dartzmq/Frameworks
           if-no-files-found: error
 
-  macos-intel:
+  macos-arm64:
     needs: macos
-    runs-on: macos-15-intel
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -136,7 +139,7 @@ jobs:
       - run: dart test
 
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
