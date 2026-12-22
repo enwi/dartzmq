@@ -46,14 +46,14 @@ class ZContext {
   /// Keeps track of all sockets created by [createSocket].
   final List<ZBaseSocket> _createdSockets = [];
 
-  /// Waits for messages of all [_listeners], only exists while there are any
+  /// Waits for messages of all [_fdListeners], only exists while there are any
   _FdPoller? _fdPoller;
 
   /// [_FdPoller]s that have to stop before the context can be terminated
   final Set<Future<void>> _stoppingFdPollers = {};
 
   /// Keeps track of all sockets that are listened to by their file descriptor.
-  final Map<int, _Listener> _listeners = {};
+  final Map<int, _FdListener> _fdListeners = {};
 
   /// Keeps track of all sockets that are listened to by periodic polling.
   /// Maps raw zeromq sockets [ZMQSocket] to our wrapper class [ZSocket].
@@ -157,7 +157,7 @@ class ZContext {
   /// Has to be called every time pending commands of the socket might have been
   /// processed. Doing so resets the file descriptor, which thus won't notify us
   /// about messages that became available that way.
-  void _scheduleReceive(_Listener listener) {
+  void _scheduleReceive(_FdListener listener) {
     if (!listener.receiveScheduled) {
       listener.receiveScheduled = true;
       scheduleMicrotask(() => _receive(listener));
@@ -165,7 +165,7 @@ class ZContext {
   }
 
   /// Receive all messages available for [listener]
-  void _receive(_Listener listener) {
+  void _receive(_FdListener listener) {
     // Return to the event loop from time to time, so that a constant stream of
     // messages can not block the whole isolate
     const maxMessages = 1000;
@@ -174,7 +174,8 @@ class ZContext {
     var done = false;
     try {
       for (var i = 0; i < maxMessages && !done; ++i) {
-        done = !_listeners.containsKey(listener.id) || // Not listening anymore
+        // Stop if the socket is not listened to anymore or has no message
+        done = !_fdListeners.containsKey(listener.id) ||
             !_isReadable(listener.socket._socket) ||
             !_receiveMessage(listener.socket);
       }
@@ -193,7 +194,7 @@ class ZContext {
   }
 
   void _handleSignaled(int id) {
-    final listener = _listeners[id];
+    final listener = _fdListeners[id];
     if (listener != null) {
       listener.signaled = true;
       if (!listener.receiveScheduled) {
@@ -316,10 +317,10 @@ class ZContext {
       return;
     }
 
-    final listener = _Listener(socket);
+    final listener = _FdListener(socket);
     final fdPoller = _fdPoller ??=
         _FdPoller(_context, _handleSignaled, _stopFdPollerIfUnused);
-    _listeners[listener.id] = listener;
+    _fdListeners[listener.id] = listener;
     socket._listener = listener;
     fdPoller.add(listener.id, fd);
     // There might already be messages
@@ -330,7 +331,7 @@ class ZContext {
     final listener = socket._listener;
     if (listener != null) {
       socket._listener = null;
-      _listeners.remove(listener.id);
+      _fdListeners.remove(listener.id);
       _fdPoller?.remove(listener.id);
       _stopFdPollerIfUnused();
     } else if (_polledSockets.remove(socket._socket) != null) {
@@ -347,7 +348,7 @@ class ZContext {
   /// It is kept while its isolate is still starting, so that it can be reused
   /// and there is never more than one of them starting at the same time.
   void _stopFdPollerIfUnused() {
-    if (_listeners.isEmpty && (_fdPoller?.isRunning ?? false)) {
+    if (_fdListeners.isEmpty && (_fdPoller?.isRunning ?? false)) {
       _stopFdPoller();
     }
   }
@@ -387,7 +388,7 @@ class ZContext {
 }
 
 /// A socket that is listened to by using its file descriptor
-class _Listener {
+class _FdListener {
   static int _nextId = 0;
 
   final int id = _nextId++;
@@ -399,5 +400,5 @@ class _Listener {
   /// Was the file descriptor signaled and has to be rearmed?
   bool signaled = false;
 
-  _Listener(this.socket);
+  _FdListener(this.socket);
 }
