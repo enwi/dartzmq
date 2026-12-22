@@ -335,11 +335,10 @@ Future<void> _fdPollerMain(List<Object> args) async {
   // index 1, and disarms them
   void reportSignaled(List<int> ids) {
     for (var i = 0; i < ids.length; ++i) {
-      if (!items.isSignaled(i + 1)) {
-        continue;
+      if (items.isSignaled(i + 1)) {
+        armed.remove(ids[i]);
+        sendPort.send(ids[i]);
       }
-      armed.remove(ids[i]);
-      sendPort.send(ids[i]);
     }
   }
 
