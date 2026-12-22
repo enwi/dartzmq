@@ -21,9 +21,15 @@ Currently supported:
 
 
 ## Getting started
-Android, iOS, Linux (`x86_64` and `aarch64`), macOS and Windows are supported.
-The plugin bundles `libzmq` for all of them, including the draft API, so there are no extra setup steps unless you want to use your own binary.
-CURVE is supported on all platforms except iOS, as the bundled iOS binaries are built without `libsodium`.
+The plugin bundles `libzmq` 4.3.5 with `libsodium` (CURVE) and the draft API for all supported platforms, so there are no extra setup steps unless you want to use your own binary:
+
+| Platform | Architectures | Minimum version |
+|---|---|---|
+| Android | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86` | API level 21 |
+| iOS | `arm64`, simulators `arm64` and `x86_64` | 13.0 |
+| Linux | `x86_64`, `aarch64` | glibc 2.25 |
+| macOS | `arm64`, `x86_64` | 11.0 |
+| Windows | `x64` | |
 
 The tests run on Linux, macOS and Windows, and the example app is built for all platforms on every change.
 If something does not work on your platform, please create an issue.
@@ -124,7 +130,7 @@ context.stop();
 
 ### Using a custom `libzmq` binary
 
-[`native/build.sh`](native/build.sh) and [`native/build_windows.ps1`](native/build_windows.ps1) build `libzmq` 4.3.5 with `libsodium` (CURVE) and the draft API for all platforms, using the versions set in [`native/versions.env`](native/versions.env). They are tested on every change.
+The bundled binaries are built by GitHub Actions using [`native/build.sh`](native/build.sh) and [`native/build_windows.ps1`](native/build_windows.ps1), with the versions set in [`native/versions.env`](native/versions.env).
 Adapt the scripts to your needs, for example to change the configure options, and run them to replace the bundled binaries.
 
 #### Windows
@@ -135,7 +141,7 @@ You can also place another shared library of `libzmq` next to your executable (f
 
 #### Linux
 Run `native/build.sh linux`, which builds for the architecture of your computer and replaces `native/linux_<arch>/libzmq.so`.
-Use an old distribution for building, as the library does not work with an older version of glibc than it was built with. CI builds them using `manylinux_2_28`.
+Use an old distribution for building, as the library does not work with an older version of glibc than it was built with. GitHub Actions builds them using `manylinux_2_28`.
 
 #### Android
 The bundled binaries are built using NDK r28, which supports devices with 16 KB page size.
