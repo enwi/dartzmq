@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# There is one job per operating system, as setting up a runner takes longer
+# than most checks. Checks that do not depend on each other run even if an
+# earlier one failed, so that every failure is reported at once.
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - id: setup
+        run: flutter pub get
+      - name: Analyze
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: flutter analyze --no-fatal-infos lib test
+      - name: Test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: LD_LIBRARY_PATH="$PWD/native/linux_x86_64" dart test
+      - name: Build example (linux)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: example
+        run: flutter build linux --release
+      - name: Build example (android)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: example
+        run: flutter build apk --release
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - id: setup
+        run: flutter pub get
+      - name: Test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: dart test
+      - name: Build example (windows)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: example
+        run: flutter build windows --release
+
+  macos:
+    name: macos (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple silicon runners are often not available for a long time, so pull
+        # requests only use Intel. Apple silicon is tested after merging.
+        os: >-
+          ${{ github.event_name == 'pull_request'
+          && fromJSON('["macos-15-intel"]')
+          || fromJSON('["macos-15-intel", "macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - id: setup
+        run: |
+          flutter pub get
+          tool/build_macos_test_library.sh
+      - name: Test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: dart test
+      - id: build_macos
+        name: Build example (macos)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: example
+        run: flutter build macos --release
+      - name: Check app
+        if: ${{ !cancelled() && steps.build_macos.outcome == 'success' }}
+        run: tool/check_macos_app.sh example/build/macos/Build/Products/Release/*.app
+      # Archiving strips more symbols than building
+      - id: archive_macos
+        name: Archive example (macos)
+        if: ${{ !cancelled() && steps.build_macos.outcome == 'success' }}
+        working-directory: example/macos
+        run: >-
+          xcodebuild archive -quiet -workspace Runner.xcworkspace
+          -scheme Runner -configuration Release
+          -archivePath "$RUNNER_TEMP/example.xcarchive" CODE_SIGN_IDENTITY=-
+      - name: Check archived app
+        if: ${{ !cancelled() && steps.archive_macos.outcome == 'success' }}
+        run: tool/check_macos_app.sh "$RUNNER_TEMP"/example.xcarchive/Products/Applications/*.app
+      # Building for iOS once is enough
+      - name: Build example (ios)
+        if: >-
+          ${{ !cancelled() && steps.setup.outcome == 'success'
+          && matrix.os == 'macos-15-intel' }}
+        working-directory: example
+        run: flutter build ios --release --no-codesign
