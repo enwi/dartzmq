@@ -200,13 +200,13 @@ class ZMQBindings {
   String _platformPath(final String name, {String? path}) {
     path = path ?? '';
     if (Platform.isLinux || Platform.isAndroid) {
-      return path + 'lib' + name + '.so';
+      return '${path}lib$name.so';
     }
     if (Platform.isMacOS) {
-      return path + 'lib' + name + '.dylib';
+      return '${path}lib$name.dylib';
     }
     if (Platform.isWindows) {
-      return path + name + '.dll';
+      return '$path$name.dll';
     }
     throw Exception('Platform not implemented');
   }
