@@ -1,20 +1,39 @@
 ## 1.0.0-dev.18
 
-### Platform support and tooling
-- Add full macOS desktop support: provide plugin scaffolding, podspec, bundled `libzmq` binaries for `arm64`/`x86_64`, and register macOS as an FFI platform
-- Ship a prebuilt `libzmq` for `linux/aarch64` and tidy existing Linux artifacts
-- Update the Android plugin to AGP 8.9.2/Kotlin 2.1, declare a namespace, bump `compileSdk` to 35 and `minSdk` to 21, and clean up manifest/package naming
-- Refresh the example app build to the new Gradle plugin DSL, align it with the Flutter stable channel, and add a macOS Runner along with revised iOS simulator guidance
+### Breaking changes
+- `sendString` encodes strings as UTF-8. It used to truncate every UTF-16 code unit to a single byte, which corrupted all characters outside of Latin-1. This also changes the bytes sent for non-ASCII Latin-1 characters like `é`
+- Error codes depend on the platform and are available as `constants.EAGAIN`, `constants.EINTR` etc. instead of top-level constants
+- The synchronous factory is called `createSyncSocket`
+- macOS: the plugin uses Swift Package Manager or CocoaPods and requires macOS 15.0
 
-### API and behavior
-- Rename the synchronous factory to `createSyncSocket` and document the updated usage
-- Allow `setOption` to accept `String`, `int`, or `bool` values instead of strings only
-- Ensure monitored sockets use unique inproc endpoints to prevent monitor address collisions
-- Retry `ZSyncSocket.recv` when `zmq_msg_recv` is interrupted (`EINTR`) so synchronous sockets stay reliable on Android
+### Receiving messages
+- Messages are received as soon as they arrive instead of up to one second later ([#4](https://github.com/enwi/dartzmq/issues/4)). A helper isolate waits for all sockets that are listened to, including the thread safe draft sockets, and notifies the isolate that owns them
+- `ZContext.stop()` also completes if no socket is listened to
 
-### Documentation
-- Update the README to reflect the new `setOption` signature, macOS setup steps, and expanded Android NDK guidance
-- Adjust podspec metadata (author contact) and other project settings touched during the platform updates
+### Fixes
+- Create the correct type of socket for the draft socket types `channel`, `peer`, `scatter` and `gather`, whose numbers did not match libzmq
+- Creating a monitor for all events (`ZMQ_EVENT_ALL`) failed with `EINVAL`
+- Monitored sockets use unique inproc endpoints, so monitors do not collide
+- Windows: use the errno values of the C runtime, so that expected errors like `EAGAIN` and `EINTR` are handled
+- Retry `ZSyncSocket.recv` when `zmq_msg_recv` is interrupted (`EINTR`)
+- `setOption` accepts `String`, `int` or `bool` values
+
+### Platforms
+- macOS: add full desktop support with bundled universal (`arm64` and `x86_64`) binaries, and fix release builds and archives, which did not contain the `libzmq` symbols ([#53](https://github.com/enwi/dartzmq/issues/53))
+- Android: rebuild `libzmq` 4.3.5 with NDK r28c and `libsodium` 1.0.22, aligned to 16 KB pages as required by Google Play. `libsodium` and the C++ standard library are linked statically, so `libzmq.so` is the only bundled library
+- Android: remove the Kotlin Gradle plugin, which future versions of Flutter do not support for plugins without Kotlin code, declare a namespace and use `compileSdk` 35 and `minSdk` 21
+- Linux: bundle a binary for `aarch64` and rename the folder of the `x86_64` one to `native/linux_x86_64`
+- Reduce the size of the package, so that it can be published again
+
+### Example
+- Update the Gradle setup to the versions used by new Flutter apps and add the `INTERNET` permission, without which Android release builds crash
+- Add a macOS runner
+
+### Development
+- Add tests, which run on Linux, macOS and Windows, and build the example for all platforms using GitHub Actions
+- Add `native/build.sh` and `native/build_windows.ps1`, which build `libzmq` with `libsodium` and the draft API for all platforms and are tested on every change
+- Fix all analyzer infos
+- Update the README: supported platforms, building your own binaries and running the tests
 
 ## 1.0.0-dev.17
 
