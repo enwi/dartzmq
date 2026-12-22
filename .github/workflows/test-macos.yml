@@ -19,7 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]
+        # Apple silicon runners are often not available for a long time, so pull
+        # requests only use Intel. Apple silicon is tested after merging.
+        os: >-
+          ${{ github.event_name == 'pull_request'
+          && fromJSON('["macos-15-intel"]')
+          || fromJSON('["macos-15-intel", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
