@@ -38,7 +38,7 @@ jobs:
         run: flutter pub get
       - name: Analyze
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: flutter analyze --no-fatal-infos lib test
+        run: flutter analyze lib test
       - name: Test
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: LD_LIBRARY_PATH="$PWD/native/linux_x86_64" dart test

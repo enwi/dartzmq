@@ -17,7 +17,7 @@ class ZeroMQException implements Exception {
   }
 
   /// Maps error codes to messages
-  static Map<int, String> _errorMessages = {
+  static final Map<int, String> _errorMessages = {
     // errno
     constants.EAGAIN:
         'EAGAIN', // denpendant on what function has been called before

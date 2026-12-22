@@ -1,4 +1,5 @@
-// ignore_for_file: constant_identifier_names
+// Names are the same as in zmq.h
+// ignore_for_file: constant_identifier_names, non_constant_identifier_names
 
 part of 'zeromq.dart';
 

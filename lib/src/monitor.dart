@@ -1,3 +1,6 @@
+// The names of the events are the same as in zmq.h
+// ignore_for_file: constant_identifier_names
+
 part of 'zeromq.dart';
 
 /// Pair class containing two values [first] and [second] of types [L] and [R]
