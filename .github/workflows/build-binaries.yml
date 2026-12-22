@@ -23,9 +23,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  DARTZMQ_TEST_CAPABILITIES: 1
-
 jobs:
   android:
     runs-on: ubuntu-latest
