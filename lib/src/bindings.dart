@@ -10,6 +10,10 @@ typedef ZMQMessage = Pointer<Void>;
 typedef ZMQPoller = Pointer<Void>;
 typedef ZMQSocket = Pointer<Void>;
 
+/// Event returned by `zmq_poller_wait_all`.
+///
+/// [fd] is a 64 bit `SOCKET` on Windows, which does not change the offsets of
+/// the other fields. Only its lower 32 bits are read there.
 class ZMQPollerEvent extends Struct {
   external ZMQSocket socket;
   @Int32()
@@ -23,18 +27,6 @@ class ZMQPollerEvent extends Struct {
 class ZMQPollItem extends Struct {
   external ZMQSocket socket;
   @Int32()
-  external int fd;
-
-  @Int16()
-  external int events;
-  @Int16()
-  external int revents;
-}
-
-/// Same as [ZMQPollItem], but with the size of a Windows `SOCKET` for [fd]
-class ZMQPollItemWindows extends Struct {
-  external ZMQSocket socket;
-  @UintPtr()
   external int fd;
 
   @Int16()
@@ -84,13 +76,33 @@ typedef ZmqPollerRemoveNative = Int32 Function(
     ZMQPoller poller, ZMQSocket sockeft);
 typedef ZmqPollerRemoveDart = int Function(ZMQPoller poller, ZMQSocket socket);
 
+// The file descriptor is a `SOCKET` on Windows and an `int` otherwise
+typedef ZmqPollerAddFdNative = Int32 Function(
+    ZMQPoller poller, Int32 fd, Pointer<Void> userData, Int16 events);
+typedef ZmqPollerAddFdWindowsNative = Int32 Function(
+    ZMQPoller poller, UintPtr fd, Pointer<Void> userData, Int16 events);
+typedef ZmqPollerAddFdDart = int Function(
+    ZMQPoller poller, int fd, Pointer<Void> userData, int events);
+
+typedef ZmqPollerModifyFdNative = Int32 Function(
+    ZMQPoller poller, Int32 fd, Int16 events);
+typedef ZmqPollerModifyFdWindowsNative = Int32 Function(
+    ZMQPoller poller, UintPtr fd, Int16 events);
+typedef ZmqPollerModifyFdDart = int Function(
+    ZMQPoller poller, int fd, int events);
+
+typedef ZmqPollerRemoveFdNative = Int32 Function(ZMQPoller poller, Int32 fd);
+typedef ZmqPollerRemoveFdWindowsNative = Int32 Function(
+    ZMQPoller poller, UintPtr fd);
+typedef ZmqPollerRemoveFdDart = int Function(ZMQPoller poller, int fd);
+
 typedef ZmqPollNative = Int32 Function(
     Pointer<Void> items, Int32 nitems, Long timeout);
 typedef ZmqPollDart = int Function(
     Pointer<Void> items, int nitems, int timeout);
 
 typedef ZmqPollerWaitAllNative = Int32 Function(ZMQPoller poller,
-    Pointer<ZMQPollerEvent> events, Int32 count, Int64 timeout);
+    Pointer<ZMQPollerEvent> events, Int32 count, Long timeout);
 typedef ZmqPollerWaitAllDart = int Function(
     ZMQPoller poller, Pointer<ZMQPollerEvent> events, int count, int timeout);
 
@@ -162,6 +174,9 @@ class ZMQBindings {
   late final ZmqPollerDestroyDart zmq_poller_destroy;
   late final ZmqPollerAddDart zmq_poller_add;
   late final ZmqPollerRemoveDart zmq_poller_remove;
+  late final ZmqPollerAddFdDart zmq_poller_add_fd;
+  late final ZmqPollerModifyFdDart zmq_poller_modify_fd;
+  late final ZmqPollerRemoveFdDart zmq_poller_remove_fd;
   late final ZmqPollDart zmq_poll;
   late final ZmqPollerWaitAllDart zmq_poller_wait_all;
 
@@ -256,6 +271,24 @@ class ZMQBindings {
     zmq_poller_remove =
         library.lookupFunction<ZmqPollerRemoveNative, ZmqPollerRemoveDart>(
             'zmq_poller_remove');
+    if (Platform.isWindows) {
+      zmq_poller_add_fd = library.lookupFunction<ZmqPollerAddFdWindowsNative,
+          ZmqPollerAddFdDart>('zmq_poller_add_fd');
+      zmq_poller_modify_fd = library.lookupFunction<
+          ZmqPollerModifyFdWindowsNative,
+          ZmqPollerModifyFdDart>('zmq_poller_modify_fd');
+      zmq_poller_remove_fd = library.lookupFunction<
+          ZmqPollerRemoveFdWindowsNative,
+          ZmqPollerRemoveFdDart>('zmq_poller_remove_fd');
+    } else {
+      zmq_poller_add_fd =
+          library.lookupFunction<ZmqPollerAddFdNative, ZmqPollerAddFdDart>(
+              'zmq_poller_add_fd');
+      zmq_poller_modify_fd = library.lookupFunction<ZmqPollerModifyFdNative,
+          ZmqPollerModifyFdDart>('zmq_poller_modify_fd');
+      zmq_poller_remove_fd = library.lookupFunction<ZmqPollerRemoveFdNative,
+          ZmqPollerRemoveFdDart>('zmq_poller_remove_fd');
+    }
     zmq_poll = library.lookupFunction<ZmqPollNative, ZmqPollDart>('zmq_poll');
     zmq_poller_wait_all =
         library.lookupFunction<ZmqPollerWaitAllNative, ZmqPollerWaitAllDart>(
