@@ -31,24 +31,27 @@ part of 'zeromq.dart';
 // wakes the helper up immediately. Signals are sent back through a
 // [SendPort], which is handled by the event loop of the owning isolate.
 
-/// Command of [_Poller] to start watching a file descriptor
+/// Commands of [_Poller] to its helper isolate.
 ///
 /// Each command sent to [_pollerMain] consists of three 64 bit integers: the
-/// command, the id of the socket and a value depending on the command. Unused
-/// values are 0.
-const int _cmdAddFd = 0;
+/// [index] of the command, the id of the socket and a value depending on the
+/// command. Unused values are 0.
+enum _Command {
+  /// Start watching a file descriptor, which is the value
+  addFd,
 
-/// Command to start watching a thread safe socket, whose address is the value
-const int _cmdAddSocket = 1;
+  /// Start watching a thread safe socket, whose address is the value
+  addSocket,
 
-/// Command to stop watching a socket, answered with an acknowledgement
-const int _cmdRemove = 2;
+  /// Stop watching a socket, answered with an acknowledgement
+  remove,
 
-/// Command to watch a socket again after it was signaled
-const int _cmdRearm = 3;
+  /// Watch a socket again after it was signaled
+  rearm,
 
-/// Command to stop the helper isolate, answered with an acknowledgement
-const int _cmdStop = 4;
+  /// Stop the helper isolate, answered with an acknowledgement
+  stop,
+}
 
 /// Waits for sockets to become readable without blocking the calling isolate.
 ///
@@ -98,7 +101,7 @@ class _Poller {
 
   /// Add commands of sockets added before the helper isolate was running, by
   /// id. Each one consists of the command and its value.
-  final Map<int, List<int>> _pending = {};
+  final Map<int, MapEntry<_Command, int>> _pending = {};
 
   /// Is the helper isolate running and accepting commands?
   bool _running = false;
@@ -151,7 +154,7 @@ class _Poller {
   ///
   /// [id] is reported to [_onSignaled] every time [fd] is signaled. After that
   /// it is not watched until [rearm] is called.
-  void addFd(int id, int fd) => _add(_cmdAddFd, id, fd);
+  void addFd(int id, int fd) => _add(_Command.addFd, id, fd);
 
   /// Start watching the thread safe [socket], which is identified by [id] from
   /// now on.
@@ -159,14 +162,14 @@ class _Poller {
   /// [id] is reported to [_onSignaled] every time a message can be received.
   /// After that the socket is not watched until [rearm] is called.
   void addSocket(int id, ZMQSocket socket) =>
-      _add(_cmdAddSocket, id, socket.address);
+      _add(_Command.addSocket, id, socket.address);
 
-  void _add(int command, int id, int value) {
+  void _add(_Command command, int id, int value) {
     assert(id > 0);
     if (_running) {
       _send(command, id, value);
     } else {
-      _pending[id] = [command, value];
+      _pending[id] = MapEntry(command, value);
     }
   }
 
@@ -181,7 +184,7 @@ class _Poller {
   /// [_onSignaled] afterwards, so callers have to ignore unknown ids.
   void remove(int id) {
     if (_running) {
-      _send(_cmdRemove, id);
+      _send(_Command.remove, id);
       _waitForAck();
     } else {
       _pending.remove(id);
@@ -198,7 +201,7 @@ class _Poller {
   /// Unknown ids are ignored, e.g. if the socket was removed in the meantime.
   void rearm(int id) {
     if (_running) {
-      _send(_cmdRearm, id);
+      _send(_Command.rearm, id);
     }
   }
 
@@ -238,7 +241,7 @@ class _Poller {
       _stopHelper();
       return;
     }
-    _pending.forEach((id, command) => _send(command[0], id, command[1]));
+    _pending.forEach((id, command) => _send(command.key, id, command.value));
     _pending.clear();
     _onRunning();
   }
@@ -246,7 +249,7 @@ class _Poller {
   /// Stops the running helper isolate and waits until it acknowledged that
   /// it does not use any socket anymore
   void _stopHelper() {
-    _send(_cmdStop);
+    _send(_Command.stop);
     _waitForAck();
     _close();
   }
@@ -268,9 +271,9 @@ class _Poller {
   ///
   /// Never blocks for long, as the inproc PAIR socket queues the command until
   /// the helper isolate reads it.
-  void _send(int command, [int id = 0, int value = 0]) {
+  void _send(_Command command, [int id = 0, int value = 0]) {
     final data = malloc<Int64>(3);
-    data.asTypedList(3).setAll(0, [command, id, value]);
+    data.asTypedList(3).setAll(0, [command.index, id, value]);
     int rc;
     do {
       rc = _bindings.zmq_send(_control, data.cast(), 3 * sizeOf<Int64>(), 0);
@@ -344,8 +347,8 @@ class _PollerItem {
 ///
 /// The helper waits for the control socket and all armed sockets in one
 /// `zmq_poller`. A signaled socket is reported by sending its id and disarmed
-/// until a [_cmdRearm] command arrives. The helper runs until it receives
-/// [_cmdStop] or the context is terminated.
+/// until a [_Command.rearm] command arrives. The helper runs until it receives
+/// [_Command.stop] or the context is terminated.
 Future<void> _pollerMain(List<Object> args) async {
   // Maximum time to block. The isolate regularly has to return to its event
   // loop, so that hot reload, hot restart and debugging keep working.
@@ -434,26 +437,27 @@ Future<void> _pollerMain(List<Object> args) async {
           .buffer
           .asInt64List();
       final id = command[1];
-      switch (command[0]) {
-        case _cmdAddFd:
-        case _cmdAddSocket:
-          final item = command[0] == _cmdAddFd
+      final type = _Command.values[command[0]];
+      switch (type) {
+        case _Command.addFd:
+        case _Command.addSocket:
+          final item = type == _Command.addFd
               ? _PollerItem.fd(command[2])
               : _PollerItem.socket(ZMQSocket.fromAddress(command[2]));
           item.add(poller, id);
           items[id] = item;
           break;
-        case _cmdRemove:
+        case _Command.remove:
           items.remove(id)?.remove(poller);
           sendAck();
           break;
-        case _cmdRearm:
+        case _Command.rearm:
           final item = items[id];
           if (item != null && !item.armed) {
             item.setArmed(poller, true);
           }
           break;
-        case _cmdStop:
+        case _Command.stop:
           running = false;
           break;
       }
