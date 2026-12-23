@@ -1,0 +1,50 @@
+--- a/src/signaler.cpp
++++ b/src/signaler.cpp
+@@ -7,6 +7,7 @@
+ #if defined ZMQ_POLL_BASED_ON_POLL
+ #if !defined ZMQ_HAVE_WINDOWS && !defined ZMQ_HAVE_AIX
+ #include <poll.h>
++#include <sys/select.h>
+ #endif
+ #elif defined ZMQ_POLL_BASED_ON_SELECT
+ #if defined ZMQ_HAVE_WINDOWS
+@@ -213,6 +214,39 @@
+ #endif
+ 
+ #ifdef ZMQ_POLL_BASED_ON_POLL
++#ifdef __APPLE__
++    //  poll () takes several microseconds on Apple platforms, select () only
++    //  a fraction of that. select () can only wait for file descriptors below
++    //  FD_SETSIZE, so poll () is still used for all others.
++    if (_r < FD_SETSIZE) {
++        fd_set fds;
++        FD_ZERO (&fds);
++        FD_SET (_r, &fds);
++        struct timeval timeout;
++        if (timeout_ >= 0) {
++            timeout.tv_sec = timeout_ / 1000;
++            timeout.tv_usec = timeout_ % 1000 * 1000;
++        }
++        const int rc = select (_r + 1, &fds, NULL, NULL,
++                               timeout_ >= 0 ? &timeout : NULL);
++        if (unlikely (rc < 0)) {
++            errno_assert (errno == EINTR);
++            return -1;
++        }
++        if (unlikely (rc == 0)) {
++            errno = EAGAIN;
++            return -1;
++        }
++#ifdef HAVE_FORK
++        if (unlikely (pid != getpid ())) {
++            errno = EINTR;
++            return -1;
++        }
++#endif
++        zmq_assert (rc == 1);
++        return 0;
++    }
++#endif
+     struct pollfd pfd;
+     pfd.fd = _r;
+     pfd.events = POLLIN;

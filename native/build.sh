@@ -11,6 +11,9 @@
 # ios      Requires Xcode
 #
 # Use native/build_windows.ps1 for Windows.
+#
+# The patches in native/patches are applied to libzmq. They only change the
+# Apple platforms, which is why build_windows.ps1 does not apply them.
 set -euo pipefail
 
 platform=${1:?Please specify the platform}
@@ -52,6 +55,10 @@ build_static() { # name host
   make -j"$jobs" install
 
   cd "$dir/zeromq-$ZMQ_VERSION"
+  local patch
+  for patch in "$root"/native/patches/*.patch; do
+    patch -p1 <"$patch"
+  done
   ./configure ${host:+--host="$host"} --prefix="$dir/prefix" --libdir="$dir/prefix/lib" \
     --disable-shared --enable-static --with-pic --enable-drafts \
     --with-libsodium --without-docs --disable-perf --disable-curve-keygen \
