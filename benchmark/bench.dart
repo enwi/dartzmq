@@ -16,6 +16,10 @@
 // - Latency: an echo server answers requests, the main process sends a request
 //   and waits for the reply, either from the stream of a [ZSocket] ("async")
 //   or by calling [ZSyncSocket.recv] ("sync").
+//
+// Set BENCH_PEER to another compiled program that understands the same peer
+// commands to run it as the other side, e.g. a port of this benchmark to
+// another ZeroMQ library.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
@@ -262,8 +266,10 @@ Future<void> _peer(List<String> args) async {
 Future<Process> _startPeer(List<String> args) async {
   // A compiled executable starts itself, otherwise the script is run again
   const compiled = bool.fromEnvironment('dart.vm.product');
-  final process = await Process.start(Platform.resolvedExecutable, [
-    if (!compiled) Platform.script.toFilePath(),
+  // BENCH_PEER runs another compiled benchmark as the peer
+  final other = Platform.environment['BENCH_PEER'];
+  final process = await Process.start(other ?? Platform.resolvedExecutable, [
+    if (!compiled && other == null) Platform.script.toFilePath(),
     'peer',
     ...args,
   ]);
