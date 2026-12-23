@@ -181,17 +181,17 @@ Measured with the [benchmark](#running-the-benchmark) between two processes over
 
 | | 16 B sync | 16 B async | 4 KiB sync | 4 KiB async | round trip sync | round trip async |
 |---|---|---|---|---|---|---|
-| dartzmq ← dartzmq | 3.23M/s | 2.57M/s | 471k/s | 479k/s | 61 µs | 116 µs |
-| dartzmq ← omq | 3.39M/s | 2.85M/s | 799k/s | 821k/s | 51 µs | 103 µs |
-| omq ← omq | 10.55M/s | 8.34M/s | 1.04M/s | 1.01M/s | 38 µs | 60 µs |
-| omq ← dartzmq | 6.30M/s | 6.52M/s | 447k/s | 475k/s | 49 µs | 70 µs |
-| dartzmq 1.0.0 ← dartzmq | 3.16M/s | 120k/s | 507k/s | 101k/s | 62 µs | 121 µs |
+| dartzmq ← dartzmq | 3.82M/s | 3.29M/s | 504k/s | 432k/s | 58 µs | 112 µs |
+| dartzmq ← omq | 3.96M/s | 3.34M/s | 864k/s | 761k/s | 52 µs | 103 µs |
+| omq ← omq | 10.87M/s | 8.52M/s | 1.10M/s | 1.07M/s | 38 µs | 57 µs |
+| omq ← dartzmq | 7.72M/s | 8.32M/s | 385k/s | 558k/s | 49 µs | 71 µs |
+| dartzmq 1.0.0 ← dartzmq | 3.22M/s | 126k/s | 475k/s | 110k/s | 60 µs | 109 µs |
 
 Round trips are the median with 16 B messages. What this shows:
-- Up to 32 B, receiving is the limit: omq receives over 6M messages per second from dartzmq, while dartzmq receives about 3M even from omq.
-- From 64 B on, sending is the main limit: dartzmq receives up to twice as much from omq as from itself, while omq receives at most 1.4 times as much from dartzmq as dartzmq does. In bytes, dartzmq levels off at about 2 GB/s from 2 KiB on, receives up to about 4 GB/s from omq, and omq reaches about 4.4 GB/s. The one exception, async at 32 KiB from omq, was a single run and not repeated.
-- The dartzmq client and echo server each add about 10 µs to a sync round trip. An async round trip takes about 45 µs more than with omq, which is the way from the poller isolate to the stream of a `ZSocket`.
-- `dartzmq 1.0.0 ← dartzmq` is the release 1.0.0 against its own peer, for comparison. After every message it received for a `ZSocket`, it checked `ZMQ_EVENTS`, where libzmq makes a system call. That took about 8 µs and capped async receiving at about 120k messages per second, whatever their size. Since then this check is only made once no message is left, which makes async receiving up to 24 times faster. Receiving from a `ZSyncSocket` was never affected, so its sync results are the same. Latency is the same too: a round trip receives one message and then finds none, so it makes the check once either way. Its peer only uses a `ZSyncSocket`, so it is the same as the current one. The peak of its async latency at 32 B comes from that single run.
+- Up to 32 B, receiving is the limit: omq receives about 8M messages per second from dartzmq, while dartzmq receives at most about 4M even from omq. With a `ZSocket` this holds up to 1 KiB, where dartzmq receives as much from itself as from omq.
+- From 2 KiB on, and from 256 B on with a `ZSyncSocket`, sending is the main limit: dartzmq receives up to about twice as much from omq as from itself. In bytes, dartzmq levels off at about 2 GB/s from 2 KiB on, receives up to about 4 GB/s from omq, and omq reaches about 4.5 GB/s. The exception is receiving 32 KiB messages from omq with a `ZSocket`, which only reached 44k and 62k messages per second in the two runs so far and needs a closer look.
+- The dartzmq client and echo server each add about 10 µs to a sync round trip. An async round trip takes 30 to 45 µs more with the dartzmq client than with omq's, which is the way from the poller isolate to the stream of a `ZSocket`.
+- `dartzmq 1.0.0 ← dartzmq` is the release 1.0.0 against its own peer, for comparison. After every message it received for a `ZSocket`, it checked `ZMQ_EVENTS`, where libzmq makes a system call. That took about 8 µs and capped async receiving at about 120k messages per second, whatever their size. Since then this check is only made once no message is left, which makes async receiving up to 26 times faster. Round trips are about the same: a round trip receives one message and then finds none, so it makes the check once either way. Receiving from a `ZSyncSocket` was never affected; it is faster now for small messages, as sending and receiving got cheaper since, also for its peer.
 
 The results are in [`benchmark/results`](benchmark/results).
 

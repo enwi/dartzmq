@@ -58,71 +58,71 @@
 <text class="m" x="448.0" y="398.0" text-anchor="middle">32 KiB</text>
 <text class="m" x="270.79999999999995" y="418.0" text-anchor="middle">message size</text>
 <text class="m" text-anchor="middle" transform="translate(12.0 228.0) rotate(-90)">bytes per second</text>
-<path class="l old" d="M93.6,253.4 L125.8,228.0 L158.0,218.3 L190.3,187.6 L222.5,163.5 L254.7,136.2 L286.9,124.1 L319.1,118.1 L351.3,115.1 L383.6,115.5 L415.8,116.0 L448.0,110.9" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4" stroke-linecap="round"/>
-<circle class="p old" cx="93.6" cy="253.4" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="125.8" cy="228.0" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="158.0" cy="218.3" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="190.3" cy="187.6" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="222.5" cy="163.5" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="254.7" cy="136.2" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="286.9" cy="124.1" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="319.1" cy="118.1" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="351.3" cy="115.1" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="383.6" cy="115.5" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="415.8" cy="116.0" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="448.0" cy="110.9" r="3.5" stroke-width="1.5"/>
-<path class="l dartzmq" d="M93.6,252.6 L125.8,226.6 L158.0,217.7 L190.3,184.5 L222.5,163.3 L254.7,135.7 L286.9,124.7 L319.1,119.6 L351.3,117.8 L383.6,117.1 L415.8,119.1 L448.0,112.6" fill="none" stroke-width="2" stroke-linejoin="round"/>
-<circle class="p dartzmq" cx="93.6" cy="252.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="125.8" cy="226.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="158.0" cy="217.7" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="190.3" cy="184.5" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="222.5" cy="163.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="254.7" cy="135.7" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="286.9" cy="124.7" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="319.1" cy="119.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="351.3" cy="117.8" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="383.6" cy="117.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="415.8" cy="119.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="448.0" cy="112.6" r="3.5" stroke-width="1.5"/>
-<path class="l dartzmq" d="M93.6,250.8 L125.8,225.5 L158.0,200.4 L190.3,174.5 L222.5,151.3 L254.7,128.6 L286.9,111.4 L319.1,97.6 L351.3,98.2 L383.6,94.0 L415.8,95.5 L448.0,88.9" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<circle class="p dartzmq" cx="93.6" cy="250.8" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="125.8" cy="225.5" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="158.0" cy="200.4" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="190.3" cy="174.5" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="222.5" cy="151.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="254.7" cy="128.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="286.9" cy="111.4" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="319.1" cy="97.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="351.3" cy="98.2" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="383.6" cy="94.0" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="415.8" cy="95.5" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="448.0" cy="88.9" r="3.5" stroke-width="1.5"/>
-<path class="l omq" d="M93.6,208.5 L125.8,184.2 L158.0,189.8 L190.3,165.8 L222.5,147.6 L254.7,109.9 L286.9,92.9 L319.1,87.3 L351.3,88.2 L383.6,86.2 L415.8,86.7 L448.0,87.2" fill="none" stroke-width="2" stroke-linejoin="round"/>
-<circle class="p omq" cx="93.6" cy="208.5" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="125.8" cy="184.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="158.0" cy="189.8" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="190.3" cy="165.8" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="222.5" cy="147.6" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="254.7" cy="109.9" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="286.9" cy="92.9" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="319.1" cy="87.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="351.3" cy="88.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="383.6" cy="86.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="415.8" cy="86.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="448.0" cy="87.2" r="3.5" stroke-width="1.5"/>
-<path class="l omq" d="M93.6,227.7 L125.8,201.4 L158.0,217.4 L190.3,190.1 L222.5,166.3 L254.7,138.4 L286.9,132.2 L319.1,125.7 L351.3,119.8 L383.6,109.4 L415.8,107.4 L448.0,101.8" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<circle class="p omq" cx="93.6" cy="227.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="125.8" cy="201.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="158.0" cy="217.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="190.3" cy="190.1" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="222.5" cy="166.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="254.7" cy="138.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="286.9" cy="132.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="319.1" cy="125.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="351.3" cy="119.8" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="383.6" cy="109.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="415.8" cy="107.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="448.0" cy="101.8" r="3.5" stroke-width="1.5"/>
+<path class="l old" d="M93.6,252.6 L125.8,225.9 L158.0,218.2 L190.3,184.2 L222.5,163.3 L254.7,136.7 L286.9,126.9 L319.1,122.9 L351.3,117.5 L383.6,117.0 L415.8,115.8 L448.0,107.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4" stroke-linecap="round"/>
+<circle class="p old" cx="93.6" cy="252.6" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="125.8" cy="225.9" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="158.0" cy="218.2" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="190.3" cy="184.2" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="222.5" cy="163.3" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="254.7" cy="136.7" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="286.9" cy="126.9" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="319.1" cy="122.9" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="351.3" cy="117.5" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="383.6" cy="117.0" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="415.8" cy="115.8" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="448.0" cy="107.4" r="3.5" stroke-width="1.5"/>
+<path class="l dartzmq" d="M93.6,246.3 L125.8,221.6 L158.0,197.4 L190.3,172.2 L222.5,153.2 L254.7,133.4 L286.9,126.6 L319.1,101.8 L351.3,115.3 L383.6,113.9 L415.8,115.4 L448.0,109.2" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<circle class="p dartzmq" cx="93.6" cy="246.3" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="125.8" cy="221.6" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="158.0" cy="197.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="190.3" cy="172.2" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="222.5" cy="153.2" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="254.7" cy="133.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="286.9" cy="126.6" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="319.1" cy="101.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="351.3" cy="115.3" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="383.6" cy="113.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="415.8" cy="115.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="448.0" cy="109.2" r="3.5" stroke-width="1.5"/>
+<path class="l dartzmq" d="M93.6,245.0 L125.8,219.1 L158.0,193.9 L190.3,169.4 L222.5,144.6 L254.7,124.1 L286.9,105.9 L319.1,94.9 L351.3,95.2 L383.6,92.7 L415.8,91.5 L448.0,88.7" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<circle class="p dartzmq" cx="93.6" cy="245.0" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="125.8" cy="219.1" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="158.0" cy="193.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="190.3" cy="169.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="222.5" cy="144.6" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="254.7" cy="124.1" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="286.9" cy="105.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="319.1" cy="94.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="351.3" cy="95.2" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="383.6" cy="92.7" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="415.8" cy="91.5" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="448.0" cy="88.7" r="3.5" stroke-width="1.5"/>
+<path class="l omq" d="M93.6,207.4 L125.8,184.1 L158.0,195.4 L190.3,171.0 L222.5,146.9 L254.7,111.7 L286.9,91.3 L319.1,85.8 L351.3,86.4 L383.6,84.5 L415.8,83.8 L448.0,83.8" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<circle class="p omq" cx="93.6" cy="207.4" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="125.8" cy="184.1" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="158.0" cy="195.4" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="190.3" cy="171.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="222.5" cy="146.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="254.7" cy="111.7" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="286.9" cy="91.3" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="319.1" cy="85.8" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="351.3" cy="86.4" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="383.6" cy="84.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="415.8" cy="83.8" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="448.0" cy="83.8" r="3.5" stroke-width="1.5"/>
+<path class="l omq" d="M93.6,220.1 L125.8,193.0 L158.0,194.0 L190.3,167.6 L222.5,151.9 L254.7,138.8 L286.9,131.8 L319.1,127.5 L351.3,125.3 L383.6,123.9 L415.8,117.9 L448.0,100.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<circle class="p omq" cx="93.6" cy="220.1" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="125.8" cy="193.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="158.0" cy="194.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="190.3" cy="167.6" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="222.5" cy="151.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="254.7" cy="138.8" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="286.9" cy="131.8" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="319.1" cy="127.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="351.3" cy="125.3" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="383.6" cy="123.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="415.8" cy="117.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="448.0" cy="100.3" r="3.5" stroke-width="1.5"/>
 <text class="t" x="496.0" y="64.0" font-weight="600">Async: ZSocket.messages</text>
 <line class="g" x1="589.6" x2="944.0" y1="373.6" y2="373.6"/>
 <text class="m" x="581.6" y="377.6" text-anchor="end">2 MB/s</text>
@@ -167,69 +167,69 @@
 <text class="m" x="944.0" y="398.0" text-anchor="middle">32 KiB</text>
 <text class="m" x="766.8" y="418.0" text-anchor="middle">message size</text>
 <text class="m" text-anchor="middle" transform="translate(508.0 228.0) rotate(-90)">bytes per second</text>
-<path class="l old" d="M589.6,375.5 L621.8,349.7 L654.0,324.4 L686.3,299.1 L718.5,272.6 L750.7,248.0 L782.9,222.6 L815.1,198.0 L847.3,175.1 L879.6,151.8 L911.8,136.4 L944.0,125.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4" stroke-linecap="round"/>
-<circle class="p old" cx="589.6" cy="375.5" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="621.8" cy="349.7" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="654.0" cy="324.4" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="686.3" cy="299.1" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="718.5" cy="272.6" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="750.7" cy="248.0" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="782.9" cy="222.6" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="815.1" cy="198.0" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="847.3" cy="175.1" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="879.6" cy="151.8" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="911.8" cy="136.4" r="3.5" stroke-width="1.5"/>
-<circle class="p old" cx="944.0" cy="125.3" r="3.5" stroke-width="1.5"/>
-<path class="l dartzmq" d="M589.6,261.0 L621.8,232.7 L654.0,211.9 L686.3,183.8 L718.5,165.3 L750.7,141.6 L782.9,119.9 L815.1,121.0 L847.3,117.2 L879.6,118.9 L911.8,119.3 L944.0,108.3" fill="none" stroke-width="2" stroke-linejoin="round"/>
-<circle class="p dartzmq" cx="589.6" cy="261.0" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="621.8" cy="232.7" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="654.0" cy="211.9" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="686.3" cy="183.8" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="718.5" cy="165.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="750.7" cy="141.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="782.9" cy="119.9" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="815.1" cy="121.0" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="847.3" cy="117.2" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="879.6" cy="118.9" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="911.8" cy="119.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="944.0" cy="108.3" r="3.5" stroke-width="1.5"/>
-<path class="l dartzmq" d="M589.6,257.2 L621.8,231.9 L654.0,206.1 L686.3,181.4 L718.5,157.6 L750.7,135.1 L782.9,116.1 L815.1,98.3 L847.3,97.1 L879.6,93.7 L911.8,92.3 L944.0,128.5" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<circle class="p dartzmq" cx="589.6" cy="257.2" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="621.8" cy="231.9" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="654.0" cy="206.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="686.3" cy="181.4" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="718.5" cy="157.6" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="750.7" cy="135.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="782.9" cy="116.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="815.1" cy="98.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="847.3" cy="97.1" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="879.6" cy="93.7" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="911.8" cy="92.3" r="3.5" stroke-width="1.5"/>
-<circle class="p dartzmq" cx="944.0" cy="128.5" r="3.5" stroke-width="1.5"/>
-<path class="l omq" d="M589.6,217.2 L621.8,192.7 L654.0,184.5 L686.3,160.3 L718.5,154.3 L750.7,112.4 L782.9,92.7 L815.1,87.5 L847.3,89.4 L879.6,87.7 L911.8,88.3 L944.0,87.7" fill="none" stroke-width="2" stroke-linejoin="round"/>
-<circle class="p omq" cx="589.6" cy="217.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="621.8" cy="192.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="654.0" cy="184.5" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="686.3" cy="160.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="718.5" cy="154.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="750.7" cy="112.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="782.9" cy="92.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="815.1" cy="87.5" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="847.3" cy="89.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="879.6" cy="87.7" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="911.8" cy="88.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="944.0" cy="87.7" r="3.5" stroke-width="1.5"/>
-<path class="l omq" d="M589.6,226.4 L621.8,199.5 L654.0,214.2 L686.3,187.4 L718.5,166.0 L750.7,138.3 L782.9,117.8 L815.1,115.4 L847.3,117.5 L879.6,110.9 L911.8,112.0 L944.0,99.1" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
-<circle class="p omq" cx="589.6" cy="226.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="621.8" cy="199.5" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="654.0" cy="214.2" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="686.3" cy="187.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="718.5" cy="166.0" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="750.7" cy="138.3" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="782.9" cy="117.8" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="815.1" cy="115.4" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="847.3" cy="117.5" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="879.6" cy="110.9" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="911.8" cy="112.0" r="3.5" stroke-width="1.5"/>
-<circle class="p omq" cx="944.0" cy="99.1" r="3.5" stroke-width="1.5"/>
+<path class="l old" d="M589.6,373.6 L621.8,347.8 L654.0,322.0 L686.3,296.7 L718.5,270.8 L750.7,245.9 L782.9,220.6 L815.1,195.1 L847.3,172.0 L879.6,148.4 L911.8,135.0 L944.0,122.1" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4" stroke-linecap="round"/>
+<circle class="p old" cx="589.6" cy="373.6" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="621.8" cy="347.8" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="654.0" cy="322.0" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="686.3" cy="296.7" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="718.5" cy="270.8" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="750.7" cy="245.9" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="782.9" cy="220.6" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="815.1" cy="195.1" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="847.3" cy="172.0" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="879.6" cy="148.4" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="911.8" cy="135.0" r="3.5" stroke-width="1.5"/>
+<circle class="p old" cx="944.0" cy="122.1" r="3.5" stroke-width="1.5"/>
+<path class="l dartzmq" d="M589.6,251.8 L621.8,226.3 L654.0,201.4 L686.3,176.8 L718.5,152.7 L750.7,130.4 L782.9,110.9 L815.1,123.8 L847.3,121.1 L879.6,115.3 L911.8,114.0 L944.0,118.5" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<circle class="p dartzmq" cx="589.6" cy="251.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="621.8" cy="226.3" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="654.0" cy="201.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="686.3" cy="176.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="718.5" cy="152.7" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="750.7" cy="130.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="782.9" cy="110.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="815.1" cy="123.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="847.3" cy="121.1" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="879.6" cy="115.3" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="911.8" cy="114.0" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="944.0" cy="118.5" r="3.5" stroke-width="1.5"/>
+<path class="l dartzmq" d="M589.6,251.3 L621.8,225.5 L654.0,201.6 L686.3,176.4 L718.5,153.9 L750.7,131.8 L782.9,110.2 L815.1,96.8 L847.3,100.0 L879.6,97.4 L911.8,96.7 L944.0,116.1" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<circle class="p dartzmq" cx="589.6" cy="251.3" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="621.8" cy="225.5" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="654.0" cy="201.6" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="686.3" cy="176.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="718.5" cy="153.9" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="750.7" cy="131.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="782.9" cy="110.2" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="815.1" cy="96.8" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="847.3" cy="100.0" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="879.6" cy="97.4" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="911.8" cy="96.7" r="3.5" stroke-width="1.5"/>
+<circle class="p dartzmq" cx="944.0" cy="116.1" r="3.5" stroke-width="1.5"/>
+<path class="l omq" d="M589.6,216.5 L621.8,191.9 L654.0,185.0 L686.3,162.0 L718.5,159.8 L750.7,111.5 L782.9,90.7 L815.1,85.4 L847.3,87.2 L879.6,85.5 L911.8,85.2 L944.0,85.2" fill="none" stroke-width="2" stroke-linejoin="round"/>
+<circle class="p omq" cx="589.6" cy="216.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="621.8" cy="191.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="654.0" cy="185.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="686.3" cy="162.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="718.5" cy="159.8" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="750.7" cy="111.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="782.9" cy="90.7" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="815.1" cy="85.4" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="847.3" cy="87.2" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="879.6" cy="85.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="911.8" cy="85.2" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="944.0" cy="85.2" r="3.5" stroke-width="1.5"/>
+<path class="l omq" d="M589.6,217.3 L621.8,193.5 L654.0,191.5 L686.3,161.0 L718.5,151.9 L750.7,132.9 L782.9,115.7 L815.1,110.1 L847.3,111.5 L879.6,110.4 L911.8,114.9 L944.0,102.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 4"/>
+<circle class="p omq" cx="589.6" cy="217.3" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="621.8" cy="193.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="654.0" cy="191.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="686.3" cy="161.0" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="718.5" cy="151.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="750.7" cy="132.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="782.9" cy="115.7" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="815.1" cy="110.1" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="847.3" cy="111.5" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="879.6" cy="110.4" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="911.8" cy="114.9" r="3.5" stroke-width="1.5"/>
+<circle class="p omq" cx="944.0" cy="102.0" r="3.5" stroke-width="1.5"/>
 </g></svg>
