@@ -195,6 +195,11 @@ class ZMQBindings {
   late final ZmqMsgSizeDart zmq_msg_size;
   late final ZmqMsgDataDart zmq_msg_data;
   late final ZmqMsgRecvDart zmq_msg_recv;
+
+  /// [zmq_msg_recv] as a leaf call, which is cheaper but blocks the isolate
+  /// for the whole call: only to be used with [ZMQ_DONTWAIT], which never
+  /// waits for a message.
+  late final ZmqMsgRecvDart zmq_msg_recv_dontwait;
   late final ZmqMsgMoreDart zmq_msg_more;
 
   late final ZmqSetsockoptDart zmq_setsockopt;
@@ -250,10 +255,15 @@ class ZMQBindings {
     }
   }
 
+  /// Looks up all functions. Those that never block are leaf calls, which are
+  /// cheaper to call, as they do not leave the Dart isolate. A leaf call blocks
+  /// the isolate for its whole duration, so functions that might wait, like
+  /// [zmq_msg_recv] or [zmq_msg_send], are not.
   void _lookupFunctions() {
     zmq_has = library.lookupFunction<ZmqHasNative, ZmqHasDart>('zmq_has');
-    zmq_errno =
-        library.lookupFunction<ZmqErrnoNative, ZmqErrnoDart>('zmq_errno');
+    zmq_errno = library.lookupFunction<ZmqErrnoNative, ZmqErrnoDart>(
+        'zmq_errno',
+        isLeaf: true);
     zmq_bind = library.lookupFunction<ZmqBindNative, ZmqBindDart>('zmq_bind');
     zmq_connect =
         library.lookupFunction<ZmqConnectNative, ZmqConnectDart>('zmq_connect');
@@ -304,30 +314,40 @@ class ZMQBindings {
         library.lookupFunction<ZmqPollerWaitAllNative, ZmqPollerWaitAllDart>(
             'zmq_poller_wait_all');
 
-    zmq_msg_init = library
-        .lookupFunction<ZmqMsgInitNative, ZmqMsgInitDart>('zmq_msg_init');
+    zmq_msg_init = library.lookupFunction<ZmqMsgInitNative, ZmqMsgInitDart>(
+        'zmq_msg_init',
+        isLeaf: true);
     zmq_msg_init_size =
         library.lookupFunction<ZmqMsgInitSizeNative, ZmqMsgInitSizeDart>(
-            'zmq_msg_init_size');
+            'zmq_msg_init_size',
+            isLeaf: true);
     zmq_msg_send = library
         .lookupFunction<ZmqMsgSendNative, ZmqMsgSendDart>('zmq_msg_send');
-    zmq_msg_close = library
-        .lookupFunction<ZmqMsgCloseNative, ZmqMsgCloseDart>('zmq_msg_close');
-    zmq_msg_size = library
-        .lookupFunction<ZmqMsgSizeNative, ZmqMsgSizeDart>('zmq_msg_size');
-    zmq_msg_data = library
-        .lookupFunction<ZmqMsgDataNative, ZmqMsgDataDart>('zmq_msg_data');
+    zmq_msg_close = library.lookupFunction<ZmqMsgCloseNative, ZmqMsgCloseDart>(
+        'zmq_msg_close',
+        isLeaf: true);
+    zmq_msg_size = library.lookupFunction<ZmqMsgSizeNative, ZmqMsgSizeDart>(
+        'zmq_msg_size',
+        isLeaf: true);
+    zmq_msg_data = library.lookupFunction<ZmqMsgDataNative, ZmqMsgDataDart>(
+        'zmq_msg_data',
+        isLeaf: true);
     zmq_msg_recv = library
         .lookupFunction<ZmqMsgRecvNative, ZmqMsgRecvDart>('zmq_msg_recv');
-    zmq_msg_more = library
-        .lookupFunction<ZmqMsgMoreNative, ZmqMsgMoreDart>('zmq_msg_more');
+    zmq_msg_recv_dontwait =
+        library.lookupFunction<ZmqMsgRecvNative, ZmqMsgRecvDart>('zmq_msg_recv',
+            isLeaf: true);
+    zmq_msg_more = library.lookupFunction<ZmqMsgMoreNative, ZmqMsgMoreDart>(
+        'zmq_msg_more',
+        isLeaf: true);
 
     zmq_setsockopt =
         library.lookupFunction<ZmqSetsockoptNative, ZmqSetsockoptDart>(
             'zmq_setsockopt');
     zmq_getsockopt =
         library.lookupFunction<ZmqGetsockoptNative, ZmqGetsockoptDart>(
-            'zmq_getsockopt');
+            'zmq_getsockopt',
+            isLeaf: true);
 
     zmq_socket_monitor =
         library.lookupFunction<ZmqSocketMonitorNative, ZmqSocketMonitorDart>(

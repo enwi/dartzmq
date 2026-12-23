@@ -87,7 +87,8 @@ class ZContext {
     try {
       final zMessage = ZMessage();
       while (true) {
-        final rc = _bindings.zmq_msg_recv(frame, socket._socket, ZMQ_DONTWAIT);
+        final rc = _bindings.zmq_msg_recv_dontwait(
+            frame, socket._socket, ZMQ_DONTWAIT);
         if (rc < 0) {
           final errorCode = _bindings.zmq_errno();
           // A signal interrupted the call before a frame was received, so
