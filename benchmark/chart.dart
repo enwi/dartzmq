@@ -54,6 +54,14 @@ void main() {
     log: true,
     format: _count,
   ));
+  File('doc/benchmark/throughput-bytes.svg').writeAsStringSync(_chart(
+    results,
+    test: 'throughput',
+    field: 'mb_per_s',
+    title: 'PUSH/PULL throughput, bytes per second (log scale)',
+    log: true,
+    format: _bytes,
+  ));
   File('doc/benchmark/latency.svg').writeAsStringSync(_chart(
     results,
     test: 'latency',
@@ -226,6 +234,11 @@ String _count(num v) {
   if (v >= 1e3) return '${_trim(v / 1e3)}k';
   return _trim(v);
 }
+
+/// [megabytes] per second, the unit of the results
+String _bytes(num megabytes) => megabytes >= 1000
+    ? '${_trim(megabytes / 1000)} GB/s'
+    : '${_trim(megabytes)} MB/s';
 
 String _trim(num v) =>
     v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
