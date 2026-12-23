@@ -6,12 +6,14 @@ on:
     paths:
       - native/build.sh
       - native/build_windows.ps1
+      - native/patches/**
       - native/versions.env
       - .github/workflows/build-binaries.yml
   pull_request:
     paths:
       - native/build.sh
       - native/build_windows.ps1
+      - native/patches/**
       - native/versions.env
       - .github/workflows/build-binaries.yml
   workflow_dispatch:

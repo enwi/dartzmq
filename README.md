@@ -141,6 +141,8 @@ context.stop();
 The bundled binaries are built by GitHub Actions using [`native/build.sh`](native/build.sh) and [`native/build_windows.ps1`](native/build_windows.ps1), with the versions set in [`native/versions.env`](native/versions.env).
 Adapt the scripts to your needs, for example to change the configure options, and run them to replace the bundled binaries.
 
+`native/build.sh` applies the patches in [`native/patches`](native/patches) to libzmq. [`apple-select.patch`](native/patches/apple-select.patch) only changes macOS and iOS: libzmq checks for pending commands with `poll()`, which takes about 8 µs there, so the patch uses `select()` instead, which takes less than 1 µs. `select()` only supports file descriptors below 1024, so `poll()` is still used for all others.
+
 #### Windows
 Run `native/build_windows.ps1`, which requires Visual Studio with C++ support and CMake and replaces `native/win_x64/libzmq-v142-mt-4_3_5.dll`.
 
