@@ -110,6 +110,14 @@ typedef ZmqPollerWaitAllDart = int Function(
 typedef ZmqMsgInitNative = Int32 Function(ZMQMessage message);
 typedef ZmqMsgInitDart = int Function(ZMQMessage message);
 
+typedef ZmqMsgInitSizeNative = Int32 Function(ZMQMessage message, IntPtr size);
+typedef ZmqMsgInitSizeDart = int Function(ZMQMessage message, int size);
+
+typedef ZmqMsgSendNative = Int32 Function(
+    ZMQMessage message, ZMQSocket socket, Int32 flags);
+typedef ZmqMsgSendDart = int Function(
+    ZMQMessage message, ZMQSocket socket, int flags);
+
 typedef ZmqMsgSizeNative = IntPtr Function(ZMQMessage message);
 typedef ZmqMsgSizeDart = int Function(ZMQMessage message);
 
@@ -181,6 +189,8 @@ class ZMQBindings {
   late final ZmqPollerWaitAllDart zmq_poller_wait_all;
 
   late final ZmqMsgInitDart zmq_msg_init;
+  late final ZmqMsgInitSizeDart zmq_msg_init_size;
+  late final ZmqMsgSendDart zmq_msg_send;
   late final ZmqMsgCloseDart zmq_msg_close;
   late final ZmqMsgSizeDart zmq_msg_size;
   late final ZmqMsgDataDart zmq_msg_data;
@@ -296,6 +306,11 @@ class ZMQBindings {
 
     zmq_msg_init = library
         .lookupFunction<ZmqMsgInitNative, ZmqMsgInitDart>('zmq_msg_init');
+    zmq_msg_init_size =
+        library.lookupFunction<ZmqMsgInitSizeNative, ZmqMsgInitSizeDart>(
+            'zmq_msg_init_size');
+    zmq_msg_send = library
+        .lookupFunction<ZmqMsgSendNative, ZmqMsgSendDart>('zmq_msg_send');
     zmq_msg_close = library
         .lookupFunction<ZmqMsgCloseNative, ZmqMsgCloseDart>('zmq_msg_close');
     zmq_msg_size = library

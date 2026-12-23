@@ -96,6 +96,10 @@ class ZBaseSocket {
   /// Has this socket been closed?
   bool _closed = false;
 
+  /// Memory for a native message, reused by every message this socket sends,
+  /// so that it is not allocated each time. Freed when the socket is closed.
+  final ZMQMessage _message = ZMQBindings.allocateMessage();
+
   /// Construct a new [ZBaseSocket] with a given underlying ZMQSocket [_socket] and the global ZContext [_context]
   ZBaseSocket(this._socket, this._context);
 
@@ -116,13 +120,27 @@ class ZBaseSocket {
   /// Throws [ZeroMQException] on error
   void send(final List<int> data, {final int flags = 0}) {
     _checkNotClosed();
-    final ptr = malloc.allocate<Uint8>(data.length);
-    ptr.asTypedList(data.length).setAll(0, data);
+    // Copy the data straight into a message, as zmq_send would copy it again
+    final message = _message;
+    _checkReturnCode(_bindings.zmq_msg_init_size(message, data.length));
+    _bindings
+        .zmq_msg_data(message)
+        .cast<Uint8>()
+        .asTypedList(data.length)
+        .setAll(0, data);
 
-    final result = _bindings.zmq_send(_socket, ptr.cast(), data.length, flags);
-    malloc.free(ptr);
+    final result = _bindings.zmq_msg_send(message, _socket, flags);
     _commandsProcessed();
-    _checkReturnCode(result, ignore: [constants.EINTR]);
+    if (result >= 0) {
+      return;
+    }
+    // The message is only taken over when it was sent. Its error code is read
+    // first, as closing the message might change it.
+    final errorCode = _bindings.zmq_errno();
+    _bindings.zmq_msg_close(message);
+    if (errorCode != constants.EINTR) {
+      throw ZeroMQException(errorCode);
+    }
   }
 
   /// Sends the given [string] encoded as UTF-8 over this socket
@@ -238,6 +256,7 @@ class ZBaseSocket {
     if (!_closed) {
       _context._handleSocketClosed(this);
       _bindings.zmq_close(_socket);
+      malloc.free(_message);
       _closed = true;
     }
   }
