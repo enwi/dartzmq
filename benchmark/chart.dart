@@ -188,8 +188,11 @@ String _chart(
     for (var j = 0; j < sizes.length; ++j) {
       final size = sizes[j];
       final sx = _r(x(size, x0));
-      out.writeln('<line class="a" x1="$sx" x2="$sx" y1="${top + plotHeight}" '
-          'y2="${top + plotHeight + 5}"/>');
+      out
+        ..writeln('<line class="g" x1="$sx" x2="$sx" y1="$top" '
+            'y2="${top + plotHeight}"/>')
+        ..writeln('<line class="a" x1="$sx" x2="$sx" '
+            'y1="${top + plotHeight}" y2="${top + plotHeight + 5}"/>');
       if ((sizes.length - 1 - j).isEven) {
         out.writeln('<text class="m" x="$sx" y="${top + plotHeight + 20}" '
             'text-anchor="middle">${_size(size)}</text>');
