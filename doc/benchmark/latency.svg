@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960.0 424" width="960.0" height="424" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960.0 458" width="960.0" height="458" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
 <title>REQ/REP round trip, median in µs, sync and async, by message size</title>
 <style>.t{fill:#1f2328}.m{fill:#59636e}.g{stroke:#d1d9e0}.a{stroke:#818b98}.l{fill:none}.dartzmq{stroke:#257de0}.omq{stroke:#f47230}.old{stroke:#8c959f}.p{stroke:#ffffff}.p.dartzmq{fill:#257de0}.p.omq{fill:#f47230}.p.old{fill:#8c959f}@media (prefers-color-scheme: dark){.t{fill:#f0f6fc}.m{fill:#9198a1}.g{stroke:#3d444d}.a{stroke:#656c76}.dartzmq{stroke:#338ced}.omq{stroke:#e76624}.old{stroke:#6e7681}.p{stroke:#0d1117}.p.dartzmq{fill:#338ced}.p.omq{fill:#e76624}.p.old{fill:#6e7681}}</style>
+<text class="t" x="0" y="20" font-size="17" font-weight="600">REQ/REP round trip, median in µs</text>
+<g transform="translate(0 34.0)">
 <line class="dartzmq" x1="0.0" x2="28.0" y1="16" y2="16" stroke-width="2.5"/>
 <text class="t" x="36.0" y="20">dartzmq ← dartzmq</text>
 <line class="dartzmq" x1="186.4" x2="214.4" y1="16" y2="16" stroke-width="2.5" stroke-dasharray="7 4"/>
@@ -166,4 +168,4 @@
 <circle class="p omq" cx="840.9" cy="270.0" r="3.5" stroke-width="1.5"/>
 <circle class="p omq" cx="892.5" cy="270.0" r="3.5" stroke-width="1.5"/>
 <circle class="p omq" cx="944.0" cy="265.5" r="3.5" stroke-width="1.5"/>
-</svg>
+</g></svg>
