@@ -187,7 +187,7 @@ Round trips are the median with 16 B messages. What this shows:
 - Up to 32 B, receiving is the limit: omq receives over 6M messages per second from dartzmq, while dartzmq receives about 3M even from omq.
 - From 64 B on, sending is the main limit: dartzmq receives up to twice as much from omq as from itself, while omq receives at most 1.4 times as much from dartzmq as dartzmq does. The one exception, async at 32 KiB from omq, was a single run and not repeated.
 - The dartzmq client and echo server each add about 10 µs to a sync round trip. An async round trip takes about 45 µs more than with omq, which is the way from the poller isolate to the stream of a `ZSocket`.
-- 1.0.0 received at most about 120k messages per second from a `ZSocket`, which is fixed since.
+- `dartzmq 1.0.0 ← dartzmq` is the release 1.0.0 against its own peer, for comparison. After every message it received for a `ZSocket`, it checked `ZMQ_EVENTS`, where libzmq makes a system call. That took about 8 µs and capped async receiving at about 120k messages per second, whatever their size. Since then this check is only made once no message is left, which makes async receiving up to 24 times faster. Receiving from a `ZSyncSocket` was never affected, so its sync results are the same. Latency is the same too: a round trip receives one message and then finds none, so it makes the check once either way. Its peer only uses a `ZSyncSocket`, so it is the same as the current one. The peak of its async latency at 32 B comes from that single run.
 
 The results are in [`benchmark/results`](benchmark/results).
 
