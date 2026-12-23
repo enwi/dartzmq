@@ -168,11 +168,39 @@ The tests use the bundled `libzmq` binaries and run on your computer without a d
 - Linux: `LD_LIBRARY_PATH=native/linux_x86_64 dart test`
 - macOS: `tool/build_macos_test_library.sh && dart test`
 
+## Performance
+Measured with the [benchmark](#running-the-benchmark) between two processes over TCP loopback on an M1 Max (macOS 15.7, Dart 3.13.4, AOT), one 1 s run per point. For comparison the same benchmark was ported to [omq](https://github.com/paddor/omq.rs/tree/main/bindings/dart) 0.1.6, a ZeroMQ implementation in Rust, and each side was also run against the other library, so that sending and receiving can be told apart. A line `dartzmq ← omq` is dartzmq receiving from omq's sender (or sending requests to omq's echo server).
+
+![PUSH/PULL throughput in messages per second by message size, sync and async](doc/benchmark/throughput.svg)
+
+![REQ/REP median round trip in µs by message size, sync and async](doc/benchmark/latency.svg)
+
+| | 16 B sync | 16 B async | 4 KiB sync | 4 KiB async | round trip sync | round trip async |
+|---|---|---|---|---|---|---|
+| dartzmq ← dartzmq | 3.23M/s | 2.57M/s | 471k/s | 479k/s | 61 µs | 116 µs |
+| dartzmq ← omq | 3.39M/s | 2.85M/s | 799k/s | 821k/s | 51 µs | 103 µs |
+| omq ← omq | 10.55M/s | 8.34M/s | 1.04M/s | 1.01M/s | 38 µs | 60 µs |
+| omq ← dartzmq | 6.30M/s | 6.52M/s | 447k/s | 475k/s | 49 µs | 70 µs |
+| dartzmq 1.0.0 ← dartzmq | 3.16M/s | 120k/s | 507k/s | 101k/s | 62 µs | 121 µs |
+
+Round trips are the median with 16 B messages. What this shows:
+- Up to 32 B, receiving is the limit: omq receives over 6M messages per second from dartzmq, while dartzmq receives about 3M even from omq.
+- From 64 B on, sending is the main limit: dartzmq receives up to twice as much from omq as from itself, while omq receives at most 1.4 times as much from dartzmq as dartzmq does. The one exception, async at 32 KiB from omq, was a single run and not repeated.
+- The dartzmq client and echo server each add about 10 µs to a sync round trip. An async round trip takes about 45 µs more than with omq, which is the way from the poller isolate to the stream of a `ZSocket`.
+- 1.0.0 received at most about 120k messages per second from a `ZSocket`, which is fixed since.
+
+The results are in [`benchmark/results`](benchmark/results).
+
 ## Running the benchmark
 [`benchmark/bench.dart`](benchmark/bench.dart) measures PUSH/PULL throughput and REQ/REP latency between two processes over TCP loopback, receiving both from a `ZSocket` and a `ZSyncSocket`. Like the tests it uses the bundled `libzmq`:
 ```sh
 dart compile exe benchmark/bench.dart -o build/bench
 build/bench --duration=1 --warmup=0.2
+```
+
+`--json` prints one result per line instead of tables, as in [`benchmark/results`](benchmark/results). To run another program as the other side, set `BENCH_PEER` to its path: it has to understand the same `peer` commands as the benchmark. The charts above are drawn from the results with:
+```sh
+dart run benchmark/chart.dart
 ```
 
 <!-- ## Additional information
