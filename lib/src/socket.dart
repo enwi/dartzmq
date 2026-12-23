@@ -96,8 +96,9 @@ class ZBaseSocket {
   /// Has this socket been closed?
   bool _closed = false;
 
-  /// Memory for a native message, reused by every message this socket sends,
-  /// so that it is not allocated each time. Freed when the socket is closed.
+  /// Memory for a native message, reused by every message this socket sends
+  /// or receives, so that it is not allocated each time. Freed when the socket
+  /// is closed.
   final ZMQMessage _message = ZMQBindings.allocateMessage();
 
   /// Construct a new [ZBaseSocket] with a given underlying ZMQSocket [_socket] and the global ZContext [_context]
@@ -456,7 +457,7 @@ class ZSyncSocket extends ZBaseSocket {
   ZMessage recv({int flags = 0}) {
     _checkNotClosed();
 
-    final frame = ZMQBindings.allocateMessage();
+    final frame = _message;
     var rc = _bindings.zmq_msg_init(frame); // rc == 0
     _checkReturnCode(rc);
 
@@ -481,7 +482,6 @@ class ZSyncSocket extends ZBaseSocket {
       }
     } finally {
       rc = _bindings.zmq_msg_close(frame); // rc == 0
-      malloc.free(frame);
       _checkReturnCode(rc);
     }
   }

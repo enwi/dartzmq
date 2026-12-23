@@ -82,7 +82,7 @@ class ZContext {
   /// The return code is checked here instead of by [_checkReturnCode], as
   /// EINTR, EAGAIN and EFSM have to be handled rather than thrown.
   bool _receiveMessage(ZSocket socket) {
-    final frame = ZMQBindings.allocateMessage();
+    final frame = socket._message;
     _bindings.zmq_msg_init(frame); // always returns 0
     try {
       final zMessage = ZMessage();
@@ -120,7 +120,6 @@ class ZContext {
       }
     } finally {
       _bindings.zmq_msg_close(frame);
-      malloc.free(frame);
     }
   }
 
