@@ -1,6 +1,6 @@
 # dartzmq_example
 
-For the example to work you will need some kind of backend that replies to the `REQ` socket that is created in the flutter application.
+For the example to work you will need some kind of backend that replies to the `DEALER` socket that is created in the flutter application.
 The easiest way is using the following python script, which will act as a server that just replies with the same message sent to it.
 Also don't forget to install `pyzmq` with `pip install pyzmq`.
 ```python
