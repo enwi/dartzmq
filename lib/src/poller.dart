@@ -540,6 +540,10 @@ int? _getFd(ZMQSocket socket) {
 /// [_getFd]). Messages that became available this way are not signaled
 /// anymore, so they have to be received right away.
 ///
+/// Much slower than receiving a message, as libzmq always checks for new
+/// commands here, which takes a system call. Receiving with [ZMQ_DONTWAIT]
+/// only does so from time to time.
+///
 /// Throws a [ZeroMQException] on failure.
 bool _isReadable(ZMQSocket socket) {
   final value = malloc<Int32>()..value = 0;
