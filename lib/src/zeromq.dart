@@ -80,7 +80,7 @@ class ZContext {
   /// terminated.
   ///
   /// The return code is checked here instead of by [_checkReturnCode], as
-  /// EINTR and EAGAIN have to be handled rather than thrown.
+  /// EINTR, EAGAIN and EFSM have to be handled rather than thrown.
   bool _receiveMessage(ZSocket socket) {
     final frame = ZMQBindings.allocateMessage();
     _bindings.zmq_msg_init(frame); // always returns 0
@@ -100,6 +100,10 @@ class ZContext {
           // this only happens for the first frame and never drops a partially
           // received message.
           if (errorCode == constants.EAGAIN) {
+            return false;
+          }
+          // REQ and REP sockets have to send before they can receive again
+          if (errorCode == EFSM) {
             return false;
           }
           throw ZeroMQException(errorCode);
@@ -144,10 +148,14 @@ class ZContext {
     var done = false;
     try {
       for (var i = 0; i < maxMessages && !done; ++i) {
-        // Stop if the socket is not listened to anymore or has no message
+        // Stop if the socket is not listened to anymore or has no message.
+        // Checking ZMQ_EVENTS processes all pending commands, which resets the
+        // file descriptor and might make more messages available. It is only
+        // done once no message was received, as it is much slower than
+        // receiving.
         done = !_listeners.containsKey(listener.id) ||
-            !_isReadable(listener.socket._socket) ||
-            !_receiveMessage(listener.socket);
+            (!_receiveMessage(listener.socket) &&
+                !_isReadable(listener.socket._socket));
       }
     } catch (_) {
       done = true;
