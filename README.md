@@ -4,6 +4,14 @@
 # dartzmq
 A simple dart zeromq implementation/wrapper around the libzmq C++ library
 
+Throughput and latency between two processes, compared with [omq](https://github.com/paddor/omq.rs/tree/main/bindings/dart). See [Performance](#performance) for how they were measured and what they show.
+
+![PUSH/PULL throughput in messages per second by message size, sync and async](doc/benchmark/throughput.svg)
+
+![PUSH/PULL throughput in bytes per second by message size, sync and async](doc/benchmark/throughput-bytes.svg)
+
+![REQ/REP median round trip in µs by message size, sync and async](doc/benchmark/latency.svg)
+
 
 ## Features
 Currently supported:
@@ -170,12 +178,6 @@ The tests use the bundled `libzmq` binaries and run on your computer without a d
 
 ## Performance
 Measured with the [benchmark](#running-the-benchmark) between two processes over TCP loopback on an M1 Max (macOS 15.7, Dart 3.13.4, AOT), one 1 s run per point. For comparison the same benchmark was ported to [omq](https://github.com/paddor/omq.rs/tree/main/bindings/dart) 0.1.6, a ZeroMQ implementation in Rust, and each side was also run against the other library, so that sending and receiving can be told apart. A line `dartzmq ← omq` is dartzmq receiving from omq's sender (or sending requests to omq's echo server).
-
-![PUSH/PULL throughput in messages per second by message size, sync and async](doc/benchmark/throughput.svg)
-
-![PUSH/PULL throughput in bytes per second by message size, sync and async](doc/benchmark/throughput-bytes.svg)
-
-![REQ/REP median round trip in µs by message size, sync and async](doc/benchmark/latency.svg)
 
 | | 16 B sync | 16 B async | 4 KiB sync | 4 KiB async | round trip sync | round trip async |
 |---|---|---|---|---|---|---|
