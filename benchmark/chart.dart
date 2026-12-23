@@ -52,6 +52,7 @@ void main() {
     test: 'throughput',
     field: 'msgs_per_s',
     title: 'PUSH/PULL throughput, messages per second (log scale)',
+    axis: 'messages per second',
     log: true,
     format: _count,
   ));
@@ -60,6 +61,7 @@ void main() {
     test: 'throughput',
     field: 'mb_per_s',
     title: 'PUSH/PULL throughput, bytes per second (log scale)',
+    axis: 'bytes per second',
     log: true,
     format: _bytes,
   ));
@@ -68,6 +70,7 @@ void main() {
     test: 'latency',
     field: 'p50_us',
     title: 'REQ/REP round trip, median in µs',
+    axis: 'median round trip in µs',
     log: false,
     format: (v) => '${v.round()}',
   ));
@@ -78,6 +81,7 @@ String _chart(
   required String test,
   required String field,
   required String title,
+  required String axis,
   required bool log,
   required String Function(num) format,
 }) {
@@ -108,7 +112,9 @@ String _chart(
     high = (all.reduce(max) / step).ceil() * step;
     ticks = [for (var t = 0.0; t <= high + step / 2; t += step) t];
   }
-  final left = ticks.map((t) => format(t).length).reduce(max) * charWidth + 14;
+  // Room for the tick labels and the rotated title of the y axis
+  final left =
+      ticks.map((t) => format(t).length).reduce(max) * charWidth + 14 + 22;
   final panelWidth = (width - panelGap - right) / 2 - left;
   final top = legendHeight + 34;
   final height = top + plotHeight + bottom;
@@ -189,8 +195,12 @@ String _chart(
             'text-anchor="middle">${_size(size)}</text>');
       }
     }
-    out.writeln('<text class="m" x="${x0 + panelWidth / 2}" '
-        'y="${top + plotHeight + 40}" text-anchor="middle">message size</text>');
+    out
+      ..writeln('<text class="m" x="${x0 + panelWidth / 2}" '
+          'y="${top + plotHeight + 40}" text-anchor="middle">message size</text>')
+      ..writeln('<text class="m" text-anchor="middle" transform="translate('
+          '${_r(x0 - left + 12)} ${_r(top + plotHeight / 2)}) rotate(-90)">'
+          '$axis</text>');
 
     // The old release first, so that it stays behind the others
     for (final s in [
