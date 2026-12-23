@@ -30,6 +30,7 @@ const series = [
 
 const width = 960.0;
 const panelGap = 48.0;
+const titleHeight = 34.0;
 const legendHeight = 44.0;
 const plotHeight = 300.0;
 const bottom = 46.0;
@@ -125,7 +126,8 @@ String _chart(
 
   final out = StringBuffer()
     ..writeln('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $width '
-        '${height.round()}" width="$width" height="${height.round()}" '
+        '${(titleHeight + height).round()}" width="$width" '
+        'height="${(titleHeight + height).round()}" '
         'font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, '
         'Arial, sans-serif" font-size="13">')
     ..writeln('<title>$title, sync and async, by message size</title>')
@@ -139,7 +141,11 @@ String _chart(
         '.dartzmq{stroke:#338ced}.omq{stroke:#e76624}.old{stroke:#6e7681}'
         '.p{stroke:#0d1117}.p.dartzmq{fill:#338ced}.p.omq{fill:#e76624}'
         '.p.old{fill:#6e7681}}'
-        '</style>');
+        '</style>')
+    ..writeln('<text class="t" x="0" y="20" font-size="17" font-weight="600">'
+        '$title</text>')
+    // Everything else goes below the title
+    ..writeln('<g transform="translate(0 $titleHeight)">');
 
   // Legend
   var lx = 0.0;
@@ -204,7 +210,7 @@ String _chart(
       }
     }
   }
-  out.writeln('</svg>');
+  out.writeln('</g></svg>');
   return out.toString();
 }
 
