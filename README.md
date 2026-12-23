@@ -179,21 +179,22 @@ The tests use the bundled `libzmq` binaries and run on your computer without a d
 - macOS: `tool/build_macos_test_library.sh && dart test`
 
 ## Performance
-Measured with the [benchmark](#running-the-benchmark) between two processes over TCP loopback on an M1 Max (macOS 15.7, Dart 3.13.4, AOT), one 1 s run per point. For comparison the same benchmark was ported to [omq](https://github.com/paddor/omq.rs/tree/main/bindings/dart) 0.1.6, a ZeroMQ implementation in Rust, and each side was also run against the other library, so that sending and receiving can be told apart. A line `dartzmq ← omq` is dartzmq receiving from omq's sender (or sending requests to omq's echo server).
+Measured with the [benchmark](#running-the-benchmark) between two processes over TCP loopback on an M1 Max (macOS 15.7, Dart 3.13.4, AOT), 3 s per point after 1 s of warmup. For comparison the same benchmark was ported to [omq](https://github.com/paddor/omq.rs/tree/main/bindings/dart) 0.1.6, a ZeroMQ implementation in Rust, and each side was also run against the other library, so that sending and receiving can be told apart. A line `dartzmq ← omq` is dartzmq receiving from omq's sender (or sending requests to omq's echo server).
 
 | | 16 B sync | 16 B async | 4 KiB sync | 4 KiB async | round trip sync | round trip async |
 |---|---|---|---|---|---|---|
-| dartzmq ← dartzmq | 3.82M/s | 3.29M/s | 504k/s | 432k/s | 58 µs | 112 µs |
-| dartzmq ← omq | 3.96M/s | 3.34M/s | 864k/s | 761k/s | 52 µs | 103 µs |
-| omq ← omq | 10.87M/s | 8.52M/s | 1.10M/s | 1.07M/s | 38 µs | 57 µs |
-| omq ← dartzmq | 7.72M/s | 8.32M/s | 385k/s | 558k/s | 49 µs | 71 µs |
-| dartzmq 1.0.0 ← dartzmq | 3.22M/s | 126k/s | 475k/s | 110k/s | 60 µs | 109 µs |
+| dartzmq ← dartzmq | 6.73M/s | 5.07M/s | 593k/s | 522k/s | 37 µs | 58 µs |
+| dartzmq ← omq | 6.98M/s | 5.00M/s | 588k/s | 575k/s | 39 µs | 61 µs |
+| omq ← omq | 11.47M/s | 8.69M/s | 1.10M/s | 1.07M/s | 38 µs | 58 µs |
+| omq ← dartzmq | 7.77M/s | 8.03M/s | 550k/s | 523k/s | 40 µs | 58 µs |
+| dartzmq 1.0.0 ← dartzmq | 3.34M/s | 125k/s | 468k/s | 107k/s | 59 µs | 117 µs |
 
 Round trips are the median with 16 B messages. What this shows:
-- Up to 32 B, receiving is the limit: omq receives about 8M messages per second from dartzmq, while dartzmq receives at most about 4M even from omq. With a `ZSocket` this holds up to 1 KiB, where dartzmq receives as much from itself as from omq.
-- From 2 KiB on, and from 256 B on with a `ZSyncSocket`, sending is the main limit: dartzmq receives up to about twice as much from omq as from itself. In bytes, dartzmq levels off at about 2 GB/s from 2 KiB on, receives up to about 4 GB/s from omq, and omq reaches about 4.5 GB/s. The exception is receiving 32 KiB messages from omq, which varies a lot between runs and within a run, with a `ZSocket` as well as a `ZSyncSocket`. This comes from libzmq on macOS: together with its header, every received message is a little larger than 32 KiB, which macOS allocates in a way that frees memory back to the system for each message and slows down libzmq's I/O thread. 32000 byte messages from omq are received at a steady 4.1 to 4.7 GB/s.
-- The dartzmq client and echo server each add about 10 µs to a sync round trip. An async round trip takes 30 to 45 µs more with the dartzmq client than with omq's, which is the way from the poller isolate to the stream of a `ZSocket`.
-- `dartzmq 1.0.0 ← dartzmq` is the release 1.0.0 against its own peer, for comparison. After every message it received for a `ZSocket`, it checked `ZMQ_EVENTS`, where libzmq makes a system call. That took about 8 µs and capped async receiving at about 120k messages per second, whatever their size. Since then this check is only made once no message is left, which makes async receiving up to 26 times faster. Round trips are about the same: a round trip receives one message and then finds none, so it makes the check once either way. Receiving from a `ZSyncSocket` was never affected; it is faster now for small messages, as sending and receiving got cheaper since, also for its peer.
+- Round trips take as long with dartzmq as with omq, sync as well as async.
+- Up to 32 B, receiving is the limit: omq receives about 8M messages per second from dartzmq, while dartzmq receives about 7M with a `ZSyncSocket` and 5M with a `ZSocket`, from itself as well as from omq.
+- From 2 KiB on, sending is the limit: dartzmq sends about 2 to 2.8 GB/s, to omq as well as to itself, and receives up to about 3 GB/s from omq. omq reaches about 4.5 to 4.8 GB/s. Receiving 32 KiB messages from omq varies a lot between runs and within a run, with a `ZSocket` as well as a `ZSyncSocket`. This comes from libzmq on macOS: together with its header, every received message is a little larger than 32 KiB, which macOS allocates in a way that frees memory back to the system for each message and slows down libzmq's I/O thread. 32000 byte messages from omq are received at a steady 4.1 to 4.7 GB/s.
+- The bundled libzmq for macOS and iOS is [patched](#using-a-custom-libzmq-binary) to check for pending commands with `select()` instead of `poll()`, which takes about 8 µs on Apple platforms. Without the patch, round trips take 60 µs sync and 115 µs async, and small messages are received about 40 % slower. Only receiving messages of 2 to 16 KiB from omq is faster without the patch, by up to about a third.
+- `dartzmq 1.0.0 ← dartzmq` is the release 1.0.0 against its own peer, for comparison, with the unpatched libzmq it was released with. After every message it received for a `ZSocket`, it checked `ZMQ_EVENTS`, which took those 8 µs and capped async receiving at about 120k messages per second, whatever their size. Since then this check is only made once no message is left, and takes less than 1 µs with the patch, which makes async receiving up to 40 times faster. Receiving from a `ZSyncSocket` was never affected; it is up to twice as fast now for small messages, as sending and receiving got cheaper since, also for its peer.
 
 The results are in [`benchmark/results`](benchmark/results).
 
