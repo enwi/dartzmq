@@ -168,6 +168,13 @@ The tests use the bundled `libzmq` binaries and run on your computer without a d
 - Linux: `LD_LIBRARY_PATH=native/linux_x86_64 dart test`
 - macOS: `tool/build_macos_test_library.sh && dart test`
 
+## Running the benchmark
+[`benchmark/bench.dart`](benchmark/bench.dart) measures PUSH/PULL throughput and REQ/REP latency between two processes over TCP loopback, receiving both from a `ZSocket` and a `ZSyncSocket`. Like the tests it uses the bundled `libzmq`:
+```sh
+dart compile exe benchmark/bench.dart -o build/bench
+build/bench --duration=1 --warmup=0.2
+```
+
 <!-- ## Additional information
 Tell users more about the package: where to find more information, how to 
 contribute to the package, how to file issues, what response they can expect 
