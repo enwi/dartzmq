@@ -29,6 +29,23 @@ void main() {
     }
   });
 
+  test('REQ and REP sockets can be listened to', () async {
+    // Both can only receive again after sending, until then receiving fails
+    // with EFSM instead of EAGAIN
+    final context = createContext();
+    final address = await tcpAddress();
+    final server = asyncSocket(context, SocketType.rep)..bind(address);
+    final client = asyncSocket(context, SocketType.req)..connect(address);
+    server.messages.listen(server.sendMessage);
+    final replies = StreamIterator(client.messages);
+
+    for (var i = 0; i < 1000; ++i) {
+      client.send([i & 0xFF]);
+      await replies.moveNext();
+      expect(replies.current.single.payload, [i & 0xFF]);
+    }
+  });
+
   for (final transport in ['inproc', 'tcp']) {
     test('no message is missed while sending using $transport', () async {
       // Sending can reset the file descriptor of a socket that has messages
