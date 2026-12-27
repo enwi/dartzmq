@@ -117,9 +117,24 @@ jobs:
         if: ${{ !cancelled() && steps.archive_macos.outcome == 'success' }}
         run: tool/check_macos_app.sh "$RUNNER_TEMP"/example.xcarchive/Products/Applications/*.app
       # Building for iOS once is enough
-      - name: Build example (ios)
+      - id: build_ios
+        name: Build example (ios)
         if: >-
           ${{ !cancelled() && steps.setup.outcome == 'success'
           && matrix.os == 'macos-15-intel' }}
         working-directory: example
         run: flutter build ios --release --no-codesign
+      - name: Check app (ios)
+        if: ${{ !cancelled() && steps.build_ios.outcome == 'success' }}
+        run: tool/check_ios_app.sh example/build/ios/iphoneos/Runner.app arm64
+      # Simulators use another archive than devices
+      - id: build_ios_simulator
+        name: Build example (ios simulator)
+        if: >-
+          ${{ !cancelled() && steps.setup.outcome == 'success'
+          && matrix.os == 'macos-15-intel' }}
+        working-directory: example
+        run: flutter build ios --simulator --debug
+      - name: Check app (ios simulator)
+        if: ${{ !cancelled() && steps.build_ios_simulator.outcome == 'success' }}
+        run: tool/check_ios_app.sh example/build/ios/iphonesimulator/Runner.app x86_64

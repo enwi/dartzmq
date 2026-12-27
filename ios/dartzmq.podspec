@@ -17,8 +17,9 @@ A simple dart zeromq implementation/wrapper around the libzmq C++ library.
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    'OTHER_LDFLAGS' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/libzmq.a -lstdc++",
-    'OTHER_LDFLAGS[sdk=iphonesimulator*]' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/Frameworks/libzmq_simulator.a -lstdc++"
+    # The archives of the XCFramework shared with the Swift package in dartzmq/
+    'OTHER_LDFLAGS' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/dartzmq/Frameworks/libzmq.xcframework/ios-arm64/libzmq.a -lstdc++",
+    'OTHER_LDFLAGS[sdk=iphonesimulator*]' => "$(inherited) -force_load $(PODS_TARGET_SRCROOT)/dartzmq/Frameworks/libzmq.xcframework/ios-arm64_x86_64-simulator/libzmq.a -lstdc++"
   }
 
 end

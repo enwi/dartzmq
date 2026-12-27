@@ -165,7 +165,7 @@ Run `ANDROID_NDK_HOME=/path/to/ndk native/build.sh android`, which replaces the 
 > ```
 
 #### iOS
-Run `native/build.sh ios`, which requires Xcode and replaces `ios/Frameworks/libzmq.a` (devices, `arm64`) and `ios/Frameworks/libzmq_simulator.a` (simulators, `arm64` and `x86_64`).
+Run `native/build.sh ios`, which requires Xcode and replaces the XCFramework `ios/dartzmq/Frameworks/libzmq.xcframework` with the libraries for devices (`arm64`) and simulators (`arm64` and `x86_64`).
 The right one is linked automatically.
 
 #### macOS
