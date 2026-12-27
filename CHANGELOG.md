@@ -1,3 +1,23 @@
+## 1.0.1
+
+### Performance
+- Receive messages of a `ZSocket` up to 24 times faster: `ZMQ_EVENTS` is only checked once no message is left instead of after every message, which capped receiving at about 120k messages per second. Together with the changes below, async receiving is up to 40 times faster than with 1.0.0
+- Send and receive small messages up to 83 % faster: the data of a sent message is copied only once, the memory of received messages is reused and functions that never block are called as leaf calls
+- macOS and iOS: the bundled `libzmq` checks for pending commands with `select()` instead of `poll()`, which takes about 8 µs on Apple platforms. This halves the time of a round trip, to 37 µs with a `ZSyncSocket` and 58 µs with a `ZSocket` on an M1 Max. `poll()` is still used for file descriptors from 1024 on, which `select()` does not support
+
+### Platforms
+- iOS: the plugin supports Swift Package Manager. The bundled libraries are an XCFramework now, which CocoaPods uses as well
+- iOS: build for `arm64` simulators, which were excluded although the bundled library supports them
+
+### Example
+- iOS: migrate the project to the UIScene lifecycle and to Swift Package Manager, which raises the minimum iOS version of the example to 15.0
+- Remove outdated notes about copying libraries and fix the socket type in the README
+
+### Development
+- Add a benchmark of throughput and latency, which can also run against another implementation like [omq](https://github.com/paddor/omq.rs), and show its results in the README
+- Test that REQ and REP sockets can be listened to
+- CI checks that the iOS app exports the symbols of `libzmq`, for devices and simulators
+
 ## 1.0.0
 
 ### Breaking changes
