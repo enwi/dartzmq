@@ -178,9 +178,14 @@ ios)
   start ios-simulator-arm64 build_apple ios-simulator-arm64 iphonesimulator arm64-apple-ios13.0-simulator
   start ios-simulator-x86_64 build_apple ios-simulator-x86_64 iphonesimulator x86_64-apple-ios13.0-simulator
   finish
-  output=$root/ios/Frameworks
-  cp "$build/ios-arm64/merged.a" "$output/libzmq.a"
-  lipo -create "$build"/ios-simulator-{arm64,x86_64}/merged.a -output "$output/libzmq_simulator.a"
+  # Devices and simulators both use arm64, so they are combined as XCFramework
+  mkdir -p "$build/ios-device" "$build/ios-simulator"
+  cp "$build/ios-arm64/merged.a" "$build/ios-device/libzmq.a"
+  lipo -create "$build"/ios-simulator-{arm64,x86_64}/merged.a -output "$build/ios-simulator/libzmq.a"
+  output=$root/ios/dartzmq/Frameworks/libzmq.xcframework
+  rm -rf "$output"
+  xcodebuild -create-xcframework -library "$build/ios-device/libzmq.a" \
+    -library "$build/ios-simulator/libzmq.a" -output "$output"
   ;;
 *)
   echo "Unknown platform: $platform" >&2

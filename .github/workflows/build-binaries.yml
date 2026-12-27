@@ -135,7 +135,7 @@ jobs:
         if: ${{ !cancelled() && steps.ios.outcome == 'success' }}
         with:
           name: ios
-          path: ios/Frameworks
+          path: ios/dartzmq/Frameworks
           if-no-files-found: error
 
   macos-arm64:
