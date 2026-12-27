@@ -141,6 +141,8 @@ context.stop();
 The bundled binaries are built by GitHub Actions using [`native/build.sh`](native/build.sh) and [`native/build_windows.ps1`](native/build_windows.ps1), with the versions set in [`native/versions.env`](native/versions.env).
 Adapt the scripts to your needs, for example to change the configure options, and run them to replace the bundled binaries.
 
+A `libzmq` of your own, for example the one of your Linux distribution, has to be built with the draft API (`--enable-drafts` with autotools, `-DENABLE_DRAFTS=ON` with CMake), as dartzmq uses `zmq_poller` to receive messages. Without it, dartzmq fails on start with `Failed to lookup symbol 'zmq_poller_new'` ([#52](https://github.com/enwi/dartzmq/issues/52)).
+
 `native/build.sh` applies the patches in [`native/patches`](native/patches) to libzmq. [`apple-select.patch`](native/patches/apple-select.patch) only changes macOS and iOS: libzmq checks for pending commands with `poll()`, which takes about 8 µs there, so the patch uses `select()` instead, which takes less than 1 µs. `select()` only supports file descriptors below 1024, so `poll()` is still used for all others.
 
 #### Windows
